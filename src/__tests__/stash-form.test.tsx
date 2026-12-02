@@ -3,6 +3,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { StashForm } from "@/components/stash-form";
 import type { Location } from "@/lib/fixtures/types";
+import { PLACE_NAME_SEPARATOR_MESSAGE } from "@/lib/limit-errors";
 import { STUFF_PATH } from "@/lib/routes";
 
 const LOCATIONS: Location[] = [
@@ -77,6 +78,26 @@ test("text typed into the place field that never became a chip is rejected, not 
   expect(screen.getByText("Choose a location for this item.")).toBeDefined();
   expect(screen.queryByRole("group", { name: "Added" })).toBeNull();
   expect(rpc).not.toHaveBeenCalled();
+});
+
+test("text with '›' that never became a chip gets the separator message, not 'Choose a location'", async () => {
+  const user = userEvent.setup();
+  renderForm();
+
+  await user.type(screen.getByLabelText("Name"), "Bike pump");
+  const field = screen.getByRole("combobox");
+  await user.type(field, "Shelf › Box");
+
+  await user.click(screen.getByRole("button", { name: "Add item" }));
+
+  const error = screen.getByRole("alert");
+  expect(error.textContent).toBe(PLACE_NAME_SEPARATOR_MESSAGE);
+  expect(field.getAttribute("aria-describedby")).toContain(error.id);
+  expect(document.activeElement).toBe(field);
+  expect(rpc).not.toHaveBeenCalled();
+
+  await user.type(field, "x");
+  expect(screen.queryByRole("alert")).toBeNull();
 });
 
 test("choosing a place after a rejected submit clears the stale error", async () => {

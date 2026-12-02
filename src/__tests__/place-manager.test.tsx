@@ -197,7 +197,6 @@ describe("Move into…", () => {
     renderManager();
     const dialog = await openMove(user);
 
-    expect(within(dialog).getByRole<HTMLButtonElement>("button", { name: "Move" }).disabled).toBe(true);
     await user.type(within(dialog).getByRole("combobox"), "wardrobe");
     await user.click(screen.getByRole("option", { name: "Bedroom › Wardrobe" }));
     await user.click(within(dialog).getByRole("button", { name: "Move" }));
@@ -205,6 +204,43 @@ describe("Move into…", () => {
     expect(rpc).toHaveBeenCalledWith("move_container", { p_location_id: "cabinet", p_new_parent_id: "wardrobe" });
     expect(refresh).toHaveBeenCalled();
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  test("Move with nothing picked, or text left unpicked, says so and focuses the field; changing it clears that", async () => {
+    const user = userEvent.setup();
+    renderManager();
+    const dialog = await openMove(user);
+    const field = within(dialog).getByRole("combobox");
+    const moveButton = within(dialog).getByRole<HTMLButtonElement>("button", { name: "Move" });
+
+    // Enabled, like every submit button in the app: pressing it explains.
+    expect(moveButton.disabled).toBe(false);
+    await user.click(moveButton);
+    const error = within(dialog).getByRole("alert");
+    expect(error.textContent).toBe("Choose an existing place to move it into.");
+    expect(document.activeElement).toBe(field);
+    expect(field.getAttribute("aria-invalid")).toBe("true");
+    expect(field.getAttribute("aria-describedby")).toContain(error.id);
+
+    await user.type(field, "Bedroom › Shelf");
+    expect(within(dialog).queryByRole("alert")).toBeNull();
+
+    // A path typed with "›" but never picked is still "nothing picked".
+    await user.click(moveButton);
+    expect(within(dialog).getByRole("alert").textContent).toBe("Choose an existing place to move it into.");
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  test("reopening the dialog starts fresh", async () => {
+    const user = userEvent.setup();
+    renderManager();
+    let dialog = await openMove(user);
+    await user.click(within(dialog).getByRole("button", { name: "Move" }));
+    expect(within(dialog).getByRole("alert")).toBeDefined();
+
+    await user.keyboard("{Escape}");
+    dialog = await openMove(user);
+    expect(within(dialog).queryByRole("alert")).toBeNull();
   });
 
   test("'Top level' moves with no parent argument, and only appears for a place that has a parent", async () => {
