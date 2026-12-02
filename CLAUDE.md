@@ -27,6 +27,10 @@ The look comes from the **Stuff Locator design system** ("Label Maker"), not fro
 - The wireframe tokens (`--mid`, `--dim`, `--line`, `--wash`, `--note`, `--font-wire*`) are gone — don't reintroduce them. A check that the rule holds: `rg 'text-\[|rounded-\[|#[0-9a-f]{3,6}' src/components src/app -i` should return only `globals.css` (where the tokens are defined) and the commented `themeColor` / manifest exceptions.
 - `/~components` (dev only) shows the tokens and every shared primitive in both themes — add new primitives there.
 
+## UX rules
+
+How the app *behaves* (errors only after submit and cleared as the field changes, a submit button disabled only while saving, nothing blocked without a visible reason, focus and announcements, what typed text may never lose) is in **`docs/ux-rules.md`**. Read it before any UI change and keep every rule, or change the rule there in the same PR and say so in the PR description. When a review turns up a new app-wide behaviour, add it there.
+
 ## What this app is
 
 A mobile-first PWA where a couple shares one household inventory of ~20-50 hard-to-find items (spare keys, passport, camping gear — not a whole-house catalog). Core flows: **Stash** (record item + room + container + free-text detail), **Find** (semantic search by whatever you call it today), **Browse** (by location), **Catch up** (activity feed of who moved what).
