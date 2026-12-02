@@ -116,4 +116,7 @@ and the Activity feed splits them back on it. A place named "A › B" would
 come back as two places. A CHECK (`locations_name_no_path_separator`) now
 refuses it in every writer. The forms validate it first, and the picker
 never offers "+ New" for text containing "›", because typing it means typing
-a path, which "Matches anywhere" already finds.
+a path, which "Matches anywhere" already finds. Submitting with such text
+left in the field gives the "can't contain “›”" message, rather than the
+generic "Choose a location". Move into… is pick-only and never creates a
+name, so it says "Choose an existing place to move it into." instead.

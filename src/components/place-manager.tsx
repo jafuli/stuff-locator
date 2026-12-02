@@ -7,12 +7,13 @@ import { LocationPathPicker } from "@/components/location-path-picker";
 import { Button } from "@/components/ui/button";
 import { CharacterCounter, counterDescribedBy } from "@/components/ui/character-counter";
 import { Dialog } from "@/components/ui/dialog";
+import { useFieldErrors } from "@/components/use-field-errors";
 import { cn } from "@/lib/cn";
 import type { Location } from "@/lib/fixtures/types";
 import { friendlyRpcError } from "@/lib/limit-errors";
 import { TEXT_LIMITS } from "@/lib/limits";
 import { lastExistingId, moveDestinationsPastDepthLimit, type PathChip } from "@/lib/location-path-picker";
-import { validatePlaceName } from "@/lib/location-validation";
+import { validateMoveDestination, validatePlaceName } from "@/lib/location-validation";
 import { createClient } from "@/server/db/client";
 
 export interface PlaceManagerProps {
@@ -312,29 +313,35 @@ export function PlaceManager({
         )}
       </div>
 
-      <MoveDialog
-        open={dialog === "move"}
-        onClose={closeDialog}
-        place={place}
-        hasParent={hasParent}
-        locations={locations}
-        onMoved={() => {
-          closeDialog();
-          router.refresh();
-        }}
-      />
-      <DeleteDialog
-        open={dialog === "delete"}
-        onClose={closeDialog}
-        place={place}
-        itemCount={itemCount}
-        placeCount={placeCount}
-        onDeleted={() => {
-          setDialog(null);
-          router.push(afterDeleteHref);
-          router.refresh();
-        }}
-      />
+      {/* Mounted only while open, so each opening starts fresh: no
+          destination or error left over from the last time. */}
+      {dialog === "move" ? (
+        <MoveDialog
+          open
+          onClose={closeDialog}
+          place={place}
+          hasParent={hasParent}
+          locations={locations}
+          onMoved={() => {
+            closeDialog();
+            router.refresh();
+          }}
+        />
+      ) : null}
+      {dialog === "delete" ? (
+        <DeleteDialog
+          open
+          onClose={closeDialog}
+          place={place}
+          itemCount={itemCount}
+          placeCount={placeCount}
+          onDeleted={() => {
+            setDialog(null);
+            router.push(afterDeleteHref);
+            router.refresh();
+          }}
+        />
+      ) : null}
     </div>
   );
 }
@@ -369,6 +376,8 @@ function MenuItem({
   );
 }
 
+const DESTINATION_FIELD = ["destination"] as const;
+
 function MoveDialog({
   open,
   onClose,
@@ -386,10 +395,16 @@ function MoveDialog({
 }) {
   const [chips, setChips] = useState<PathChip[]>([]);
   const [pendingText, setPendingText] = useState("");
+  const { fieldErrors, report, clear, inputs } = useFieldErrors(DESTINATION_FIELD);
+  // The failed save's message: form-level, so it stays until the next try.
   const [error, setError] = useState<string | undefined>();
   const [isMoving, setIsMoving] = useState(false);
+  const destinationErrorId = useId();
 
   async function move(parentId: string | null) {
+    // "Top level" needs no destination, so a "Choose a place…" from an
+    // earlier Move press no longer applies.
+    clear("destination");
     setError(undefined);
     setIsMoving(true);
     const supabase = createClient();
@@ -407,12 +422,21 @@ function MoveDialog({
     onMoved();
   }
 
-  const target = lastExistingId(chips);
+  // Like every form's submit: always enabled, and a press with nothing
+  // picked says what's missing (focus goes to the field) rather than the
+  // button sitting disabled with no reason given.
+  function submitMove() {
+    const target = lastExistingId(chips);
+    if (report({ destination: validateMoveDestination(chips, pendingText) }) || target === null) {
+      return;
+    }
+    void move(target);
+  }
+
   // Destinations where the place, or anything inside it, would end up past
   // the depth limit: listed, greyed with "Limit reached", not choosable. The
   // database (move_container) refuses them too.
   const pastDepthLimit = moveDestinationsPastDepthLimit(place.id, locations);
-  const canMove = chips.length > 0 && pendingText.trim() === "" && !isMoving;
 
   return (
     <Dialog open={open} onClose={onClose} title={`Move “${place.name}” into…`}>
@@ -420,13 +444,26 @@ function MoveDialog({
         label="New location"
         locations={locations}
         value={chips}
-        onChange={setChips}
-        onInputChange={setPendingText}
+        onChange={(next) => {
+          setChips(next);
+          clear("destination");
+        }}
+        onInputChange={(next) => {
+          setPendingText(next);
+          clear("destination");
+        }}
+        inputRef={inputs.destination}
+        describedBy={fieldErrors.destination ? destinationErrorId : undefined}
         excludeIds={[place.id]}
         disabledIds={pastDepthLimit}
         disabled={isMoving}
         pickOnly
       />
+      {fieldErrors.destination ? (
+        <p id={destinationErrorId} role="alert" className="text-meta text-signal">
+          {fieldErrors.destination}
+        </p>
+      ) : null}
       <p className="text-meta text-muted">
         “{place.name}” and the places inside it aren&apos;t offered. Everything inside moves with it.
       </p>
@@ -451,17 +488,7 @@ function MoveDialog({
         <Button type="button" variant="secondary" onClick={onClose} disabled={isMoving}>
           Cancel
         </Button>
-        <Button
-          type="button"
-          variant="primary"
-          disabled={!canMove}
-          isLoading={isMoving}
-          onClick={() => {
-            if (target !== null) {
-              void move(target);
-            }
-          }}
-        >
+        <Button type="button" variant="primary" disabled={isMoving} isLoading={isMoving} onClick={submitMove}>
           {isMoving ? "Moving…" : "Move"}
         </Button>
       </div>
