@@ -94,3 +94,15 @@ describe("anon holds no privileges on the Data API tables", () => {
     expect(error?.message).toContain("permission denied for table items");
   });
 });
+
+// invite_status() is callable by anon on purpose: an invite link is opened
+// by someone without an account (20261203133745_invite_status.sql). Its own
+// behaviour is pinned in invite-status-rpc.test.ts; this pins the grant.
+describe("anon can check an invite before signing up", () => {
+  test("anon can execute invite_status, and gets facts only", async () => {
+    const { data, error } = await anonClient.rpc("invite_status", { p_code: "000000000000" });
+
+    expect(error).toBeNull();
+    expect(data).toEqual([{ state: "unknown", household_full: false, is_member: false }]);
+  });
+});

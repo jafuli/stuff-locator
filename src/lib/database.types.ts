@@ -380,6 +380,14 @@ export type Database = {
         Args: { p_household_id: string; p_names: string[]; p_parent_id: string }
         Returns: string
       }
+      invite_status: {
+        Args: { p_code: string }
+        Returns: {
+          household_full: boolean
+          is_member: boolean
+          state: string
+        }[]
+      }
       is_household_member: {
         Args: { target_household_id: string }
         Returns: boolean

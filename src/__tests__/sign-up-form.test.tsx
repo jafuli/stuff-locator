@@ -186,7 +186,7 @@ test("with an invite code, a successful sign-up redeems it before bootstrapping,
   expect(push).not.toHaveBeenCalled();
 });
 
-test("with an invite code, a rejected redemption still bootstraps as a fallback and reports the error up", async () => {
+test("with an invite code, a rejected redemption reports the error up and creates no household", async () => {
   signUp.mockResolvedValue({ data: { user: { id: "1" }, session: { access_token: "t" } }, error: null });
   rpc.mockResolvedValue({ data: null, error: { message: "redeem_invite: invite expired" } });
   maybeSingle.mockResolvedValue({ data: null });
@@ -203,8 +203,9 @@ test("with an invite code, a rejected redemption still bootstraps as a fallback 
   await waitFor(() => {
     expect(onRedeemed).toHaveBeenCalledWith({ ok: false, error: "redeem_invite: invite expired" });
   });
-  // Not left stranded with zero households despite the bad code.
-  expect(fetchMock).toHaveBeenCalledWith("/api/household/bootstrap", { method: "POST" });
+  // A refused join never makes a household on its own: JoinInviteFlow
+  // shows why, and "Start your own household" is the only way to one.
+  expect(fetchMock).not.toHaveBeenCalled();
 });
 
 test("with an invite code, the 'already have an account' footer link is suppressed", () => {
