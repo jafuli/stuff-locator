@@ -80,6 +80,7 @@ describe("which cache a request lands in", () => {
     ["Supabase Auth", "https://abc.supabase.co/auth/v1/user"],
     ["any other origin", "https://cdn.example/lib.js"],
     ["a same-origin API GET", `${ORIGIN}/api/household/bootstrap`],
+    ["the keep-alive cron route", `${ORIGIN}/api/keep-alive`],
   ])("%s is never cached", (_label, url) => {
     expect(cacheNameFor(request(url, { headers: { RSC: "1" } }))).toBe("network-only");
   });

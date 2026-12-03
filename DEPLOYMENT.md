@@ -199,10 +199,17 @@ and every one of them needs a verified domain too.
    | --- | --- |
    | `NEXT_PUBLIC_SUPABASE_URL` | `https://<project-ref>.supabase.co` |
    | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | the **publishable** key (see 1.3) |
+   | `CRON_SECRET` | **Production only.** A random string, `openssl rand -hex 32`. See §7. |
 
-   That's all the app reads (`src/lib/env.ts` validates both at start-up).
-   Both are `NEXT_PUBLIC_`, so they are inlined into the client bundle
-   **at build time**. Changing one needs a redeploy, not just a restart.
+   The two Supabase variables are all the pages read (`src/lib/env.ts`
+   validates both at start-up). Both are `NEXT_PUBLIC_`, so they are
+   inlined into the client bundle **at build time**. Changing one needs a
+   redeploy, not just a restart.
+
+   `CRON_SECRET` is server-only and read only by `/api/keep-alive`. Leave
+   it off Preview and Development: crons only run on production, and
+   without it the route answers 401 to everyone, which is what a preview
+   should do.
 
    Previews pointed at the production project share its data. A second
    Supabase project for previews avoids that.
@@ -332,6 +339,8 @@ to: [docs/post-deploy-checks.md](docs/post-deploy-checks.md).
 - [ ] The `/ort/…wasm` response has `content-encoding: br` (see §4).
 - [ ] Sign out, then check Cache Storage: no `pages-rsc*` / `others`
       entries for household pages (ADR 0014).
+- [ ] The day after deploying, the keep-alive cron's first run shows 200
+      in Vercel's logs and `rpc/keep_alive` in Supabase's API logs (§7).
 
 ## 6. Supabase Free plan: what matters here
 
@@ -339,16 +348,60 @@ to: [docs/post-deploy-checks.md](docs/post-deploy-checks.md).
   the database each day" is enough to prevent it. A paused project can be
   restored from the dashboard for up to a year
   ([Project Pausing](https://supabase.com/docs/guides/platform/free-project-pausing)).
-  For a couple's inventory used now and then, expect pauses. Upgrade to a
-  paid plan, which never pauses, if it has to be always on.
+  The daily keep-alive cron (§7) is that request, so a quiet week no
+  longer pauses the project. If it stops running (`CRON_SECRET` missing,
+  the function not migrated), the 7-day clock is back.
 - **Two active Free projects per account.** Production and a preview
   project would use both.
 - **Paused means down.** Sign-in fails until the project is resumed. The
   service worker shows cached pages, if any, or `/~offline`.
 
+## 7. Keep-alive cron
+
+`vercel.json` schedules one daily cron, `0 3 * * *`, that calls
+`GET /api/keep-alive`. The route checks `Authorization: Bearer
+$CRON_SECRET` (Vercel adds that header itself when the project has a
+`CRON_SECRET` variable), then calls `public.keep_alive()`, which does one
+real read on `households` and returns `true`.
+
+- **The timing:** 03:00 UTC is 04:00–05:00 in Frankfurt (where the project
+  is) and Israel, when nobody is using a couple's inventory, and it stays
+  clear of midnight UTC, when many crons fire. On Hobby, Vercel runs it at
+  some point within that hour, and once a day is the most Hobby allows.
+  Once a day is well inside Supabase's 7-day window.
+- **Only production runs it.** Preview deployments never fire crons.
+- **No service-role key.** The cron is signed out, so the call reaches
+  PostgREST as `anon`. `keep_alive()` is SECURITY DEFINER and granted to
+  `anon` alone (ADR 0005), and it returns nothing but `true`.
+
+**Setting it up:** add `CRON_SECRET` on Vercel (Settings → Environment
+Variables, Production only), then redeploy, because a variable only
+reaches deployments made after it was added. Then run
+`npx supabase db push` so production has `keep_alive()`.
+
+**Checking a run:**
+
+1. **Vercel:** Settings → Cron Jobs lists the job; "View Logs" opens the
+   runtime logs filtered to `/api/keep-alive`. A good run is a `GET` with
+   status 200. A 401 means `CRON_SECRET` is missing or was added without a
+   redeploy. A 500 logs `[keep-alive]` and the database error (most often:
+   the migration hasn't been pushed). "Run" on the same page triggers it
+   by hand.
+2. **Supabase:** Logs → API (the edge/PostgREST logs) shows
+   `POST /rest/v1/rpc/keep_alive` with status 200 at the same time. That
+   request is the database activity the pause rule counts.
+
+**By hand, locally:** set `CRON_SECRET` in `.env.local`, `npm run dev`, then
+`curl -i -H "Authorization: Bearer $CRON_SECRET" http://localhost:3000/api/keep-alive`
+(200 `{"ok":true}`; without the header, 401).
+
 ## Still to do
 
-Everything else above was done on 2026-11-17. These two steps are left:
+Everything else above was done on 2026-11-17, except §7 (added later).
+These steps are left:
+
+- **Turn on the keep-alive cron** (§7): set `CRON_SECRET` on Vercel,
+  `npx supabase db push`, and check the first run.
 
 - **Configure custom SMTP** (Resend, §2). Until then, password reset only
   reaches members of the Supabase team.

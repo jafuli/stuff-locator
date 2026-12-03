@@ -28,7 +28,7 @@
 // on purpose: an RLS WITH CHECK violation also raises 42501, so an insert
 // failing proves nothing about privileges either way.
 import { randomUUID } from "node:crypto";
-import { describe, expect, test } from "vitest";
+import { afterAll, describe, expect, test } from "vitest";
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
 
@@ -92,5 +92,64 @@ describe("anon holds no privileges on the Data API tables", () => {
 
     expect(error?.code).toBe(PERMISSION_DENIED);
     expect(error?.message).toContain("permission denied for table items");
+  });
+});
+
+// keep_alive() is the one function anon may call (20261203133427_keep_alive.sql).
+// It is the daily Vercel Cron's database touch: the cron is signed out, so
+// it reaches PostgREST as anon. These tests pin both halves of the grant:
+// anon gets exactly `true` and nothing else, and nobody else gets it at all.
+describe("keep_alive(): anon's one function, and it returns nothing but true", () => {
+  const createdUserIds: string[] = [];
+
+  afterAll(async () => {
+    const serviceClient = createClient<Database>(SUPABASE_URL, requireEnv("SUPABASE_SERVICE_ROLE_KEY"));
+    for (const userId of createdUserIds) {
+      await serviceClient.auth.admin.deleteUser(userId);
+    }
+  });
+
+  test("anon can call it, and gets exactly `true`: no counts, ids or rows", async () => {
+    const { data, error } = await anonClient.rpc("keep_alive");
+
+    expect(error).toBeNull();
+    expect(data).toBe(true);
+  });
+
+  test("calling it doesn't open any table to anon", async () => {
+    await anonClient.rpc("keep_alive");
+    const { error } = await anonClient.from("households").select("id").limit(1);
+
+    expect(error?.code).toBe(PERMISSION_DENIED);
+  });
+
+  test("a signed-in user can't call it: the grant is to anon alone", async () => {
+    const serviceClient = createClient<Database>(SUPABASE_URL, requireEnv("SUPABASE_SERVICE_ROLE_KEY"));
+    const email = `keep-alive-test-${randomUUID()}@example.com`;
+    const password = "a-long-enough-test-password-1!";
+    const { data: created, error: createError } = await serviceClient.auth.admin.createUser({
+      email,
+      password,
+      email_confirm: true,
+    });
+    if (createError) {
+      throw new Error(`failed to create test user: ${createError.message}`);
+    }
+    createdUserIds.push(created.user.id);
+
+    const signInClient = createClient<Database>(SUPABASE_URL, ANON_KEY);
+    const { data: session, error: signInError } = await signInClient.auth.signInWithPassword({ email, password });
+    if (signInError) {
+      throw new Error(`failed to sign in: ${signInError.message}`);
+    }
+    const userClient = createClient<Database>(SUPABASE_URL, ANON_KEY, {
+      global: { headers: { Authorization: `Bearer ${session.session.access_token}` } },
+    });
+
+    const { data, error } = await userClient.rpc("keep_alive");
+
+    expect(data).toBeNull();
+    expect(error?.code).toBe(PERMISSION_DENIED);
+    expect(error?.message).toContain("permission denied for function keep_alive");
   });
 });
