@@ -29,7 +29,7 @@
   },
   "dependencies": {
     "@huggingface/transformers": "^4.3.2",
-    "@serwist/turbopack": "^9.5.15",
+    "@serwist/turbopack": "^9.6.0",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.119.2",
     "downshift": "^9.5.0",
@@ -40,7 +40,7 @@
     "zod": "^4.6.5"
   },
   "devDependencies": {
-    "@axe-core/playwright": "^4.14.0",
+    "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.65.1",
     "@tailwindcss/postcss": "^4",
     "@testing-library/dom": "^10.4.2",
@@ -60,7 +60,7 @@
     "supabase": "^2.117.0",
     "tailwindcss": "^4",
     "typescript": "^5",
-    "typescript-eslint": "^8.73.0",
-    "vitest": "^5.1.1"
+    "typescript-eslint": "^8.74.0",
+    "vitest": "^5.1.2"
   }
 }
