@@ -182,7 +182,7 @@ test("with an invite code, a successful sign-in redeems it before bootstrapping,
   expect(push).not.toHaveBeenCalled();
 });
 
-test("with an invite code, a rejected redemption still bootstraps as a fallback and reports the error up", async () => {
+test("with an invite code, a rejected redemption reports the error up and creates no household", async () => {
   signInWithPassword.mockResolvedValue({
     data: { user: { id: "1" }, session: { access_token: "t" } },
     error: null,
@@ -201,7 +201,8 @@ test("with an invite code, a rejected redemption still bootstraps as a fallback 
   await waitFor(() => {
     expect(onRedeemed).toHaveBeenCalledWith({ ok: false, error: "redeem_invite: invite not found" });
   });
-  expect(fetchMock).toHaveBeenCalledWith("/api/household/bootstrap", { method: "POST" });
+  // A refused join never makes a household on its own (see SignUpForm).
+  expect(fetchMock).not.toHaveBeenCalled();
 });
 
 test("with an invite code, the 'don't have an account' footer link is suppressed", () => {

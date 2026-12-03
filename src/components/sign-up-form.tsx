@@ -140,17 +140,23 @@ export function SignUpForm({ invite, next = DEFAULT_REDIRECT_PATH }: SignUpFormP
     if (data.session) {
       if (invite) {
         // Redeem BEFORE bootstrap — see SignUpFormProps' own doc comment
-        // for why the order matters. Bootstrap still runs afterward
-        // regardless of whether redemption succeeded: on success it's a
-        // guaranteed no-op (the caller now has ≥1 household already); on
-        // failure (an invalid/expired/already-used code) it's the fallback
-        // that keeps this brand-new account from being stranded with zero
-        // households — redeem_invite's own failure paths never leave a
-        // partial household_members row behind (a raised exception rolls
-        // back the whole function call), so there's nothing "partial" for
-        // bootstrap to collide with here.
+        // for why the order matters. Bootstrap runs only when redemption
+        // succeeded, where it's a guaranteed no-op (the caller now has a
+        // household) kept as a safety net.
+        //
+        // When redemption fails (someone else joined between the page's
+        // invite_status check and this submit, or the invite expired), NO
+        // household is created here. This used to be the fallback, and it
+        // dropped a refused joiner into an unrelated household and its
+        // onboarding. Now JoinInviteFlow shows why they couldn't join, and
+        // "Start your own household" is the only thing that creates one.
+        // An account with no household isn't stranded: the Stuff screen
+        // offers the setup (HouseholdSetupRetry), and a sign-in through
+        // /sign-in bootstraps.
         const result = await redeemInviteAndGetHouseholdName(supabase, invite.code);
-        await triggerHouseholdBootstrap();
+        if (result.ok) {
+          await triggerHouseholdBootstrap();
+        }
         setIsSubmitting(false);
         invite.onRedeemed(result);
         return;

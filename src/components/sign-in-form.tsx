@@ -110,12 +110,13 @@ export function SignInForm({ invite, next = DEFAULT_REDIRECT_PATH }: SignInFormP
     }
 
     if (invite) {
-      // Redeem BEFORE bootstrap — same reasoning as SignUpFormProps' own
-      // doc comment. Bootstrap still runs afterward regardless of whether
-      // redemption succeeded (see that comment for why it's safe either
-      // way).
+      // Redeem BEFORE bootstrap, and bootstrap only if the redeem worked:
+      // same reasoning as SignUpForm's invite branch. A refused join never
+      // creates a household; JoinInviteFlow offers that as a choice.
       const result = await redeemInviteAndGetHouseholdName(supabase, invite.code);
-      await triggerHouseholdBootstrap();
+      if (result.ok) {
+        await triggerHouseholdBootstrap();
+      }
       setIsSubmitting(false);
       invite.onRedeemed(result);
       return;

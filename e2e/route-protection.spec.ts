@@ -193,10 +193,11 @@ test("a ?next= pointing off-origin is ignored rather than followed", async ({ pa
 
 test("the invite landing stays reachable without an account", async ({ page }) => {
   // Its entire audience is people who don't have an account yet, so this
-  // is the one non-auth route that must NOT be gated.
+  // is the one non-auth route that must NOT be gated. A code that doesn't
+  // resolve gets the page's own answer, not a sign-in redirect.
   await page.goto("/join/some-code-that-does-not-resolve");
   expect(new URL(page.url()).pathname).toBe("/join/some-code-that-does-not-resolve");
-  await expect(page.getByRole("heading", { level: 1, name: "Join a household" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "This invite link isn't valid" })).toBeVisible();
 });
 
 test("a link to / prefetched while signed out still opens Stuff once a session exists", async ({ page, context }) => {
