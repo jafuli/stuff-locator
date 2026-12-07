@@ -71,6 +71,13 @@ test("route handlers are left to answer for themselves, not redirected", () => {
   expect(requiresAuth("/api/household/bootstrap")).toBe(false);
 });
 
+test("the keep-alive cron reaches its handler signed out: Vercel Cron never has a session", () => {
+  // The handler checks CRON_SECRET itself (src/server/cron-auth.ts). A
+  // redirect to /sign-in here would turn every daily run into a 307.
+  expect(requiresAuth("/api/keep-alive")).toBe(false);
+  expect(resolveRoute("/api/keep-alive", "", false)).toEqual({ kind: "next" });
+});
+
 test("a trailing slash doesn't smuggle a protected route past the allowlist, or lock a public one out", () => {
   expect(requiresAuth("/sign-in/")).toBe(false);
   expect(requiresAuth("/activity/")).toBe(true);

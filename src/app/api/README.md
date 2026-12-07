@@ -8,4 +8,7 @@ The HTTP boundary. Route handlers here do exactly three things:
 
 No business logic lives here — that belongs in `src/server/services`. No direct Supabase calls either; go through the service layer.
 
-One route so far: `household/bootstrap` (ensures the calling user belongs to a household — see `src/server/services/household.ts`). The rest fills in during a Pair session, alongside the data layer it depends on (see `supabase/migrations/`).
+Routes so far:
+
+- `household/bootstrap` (POST): ensures the calling user belongs to a household — see `src/server/services/household.ts`. Authorised by the session cookie.
+- `keep-alive` (GET): the daily Vercel Cron (`vercel.json`) that keeps the Free Supabase project from pausing — see `src/server/services/keep-alive.ts` and DEPLOYMENT.md §7. Authorised by `Authorization: Bearer $CRON_SECRET` (`src/server/cron-auth.ts`), not by a session: it runs signed out, so its database call goes through as `anon`.
