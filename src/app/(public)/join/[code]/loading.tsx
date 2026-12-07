@@ -1,8 +1,8 @@
 import { SiteHeader } from "@/components/site-header";
 
 // Next's loading.tsx convention, scoped to this segment: page.tsx's own
-// auth.getUser() read is what Next suspends on; this fallback shows while
-// that resolves. Shaped like the page inside the (public) column: the
+// reads (auth.getUser(), then invite_status and the visitor's membership)
+// are what Next suspends on; this fallback shows while they resolve. Shaped like the page inside the (public) column: the
 // wordmark header, then the heading and two fields.
 export default function Loading() {
   return (

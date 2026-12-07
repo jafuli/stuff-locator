@@ -15,7 +15,9 @@ async function titleOf(supabase: SupabaseClient<Database>, householdId: string):
 }
 
 /**
- * Redeems an invite code and resolves the joined household's title —
+ * Redeems an invite code and resolves the joined household's title (a
+ * failure's `error` is only shown when invite_status can't explain it;
+ * JoinInviteFlow re-checks the invite first) —
  * shared by JoinInviteFlow (the already-signed-in case) and
  * SignUpForm/SignInForm (the sign-up/sign-in-through-an-invite case), so
  * there's exactly one place that knows how to turn a code into "you're in,

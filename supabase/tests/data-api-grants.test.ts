@@ -95,11 +95,12 @@ describe("anon holds no privileges on the Data API tables", () => {
   });
 });
 
-// keep_alive() is the one function anon may call (20261203133427_keep_alive.sql).
+// keep_alive() is one of anon's two functions (20261203133427_keep_alive.sql;
+// the other is invite_status, below).
 // It is the daily Vercel Cron's database touch: the cron is signed out, so
 // it reaches PostgREST as anon. These tests pin both halves of the grant:
 // anon gets exactly `true` and nothing else, and nobody else gets it at all.
-describe("keep_alive(): anon's one function, and it returns nothing but true", () => {
+describe("keep_alive(): anon may call it, and it returns nothing but true", () => {
   const createdUserIds: string[] = [];
 
   afterAll(async () => {
@@ -151,5 +152,17 @@ describe("keep_alive(): anon's one function, and it returns nothing but true", (
     expect(data).toBeNull();
     expect(error?.code).toBe(PERMISSION_DENIED);
     expect(error?.message).toContain("permission denied for function keep_alive");
+  });
+});
+
+// invite_status() is callable by anon on purpose: an invite link is opened
+// by someone without an account (20261203133745_invite_status.sql). Its own
+// behaviour is pinned in invite-status-rpc.test.ts; this pins the grant.
+describe("anon can check an invite before signing up", () => {
+  test("anon can execute invite_status, and gets facts only", async () => {
+    const { data, error } = await anonClient.rpc("invite_status", { p_code: "000000000000" });
+
+    expect(error).toBeNull();
+    expect(data).toEqual([{ state: "unknown", household_full: false, is_member: false }]);
   });
 });

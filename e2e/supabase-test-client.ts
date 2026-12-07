@@ -219,6 +219,27 @@ export async function seedInviteForNewHousehold(
 }
 
 /**
+ * Uses up `code` the real way: a freshly created (service-role) user signs
+ * in from Node and calls redeem_invite. With two people per household, the
+ * household is full afterwards, which is what a third person opening the
+ * same link runs into.
+ */
+export async function redeemInviteAsNewUser(code: string): Promise<void> {
+  const serviceClient = createClient<Database>(requireEnv("SUPABASE_URL"), requireEnv("SUPABASE_SERVICE_ROLE_KEY"));
+  const email = `e2e-redeemer-${randomUUID()}@example.com`;
+  const password = "a-long-enough-test-password-1!";
+  const { error: userError } = await serviceClient.auth.admin.createUser({ email, password, email_confirm: true });
+  if (userError) {
+    throw new Error(`failed to seed redeemer: ${userError.message}`);
+  }
+  const client = await signedInClient(email, password);
+  const { error } = await client.rpc("redeem_invite", { p_code: code });
+  if (error) {
+    throw new Error(`failed to redeem ${code}: ${error.message}`);
+  }
+}
+
+/**
  * Signs in as the given user from Node (not the browser under test) and
  * counts their household_members rows — used to prove household-bootstrap
  * doesn't create duplicate households, without depending on any UI

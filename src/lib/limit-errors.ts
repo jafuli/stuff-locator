@@ -37,9 +37,11 @@ export const PATH_SEPARATOR = "›";
 /** A place name with "›" in it (validated in the forms; the database refuses it too). */
 export const PLACE_NAME_SEPARATOR_MESSAGE = "Place names can't contain “›”: it separates the places in a path.";
 
-/** Joining a household that already has its two people. */
-export const HOUSEHOLD_FULL_MESSAGE =
-  "This household already has two people in it, so this invite can't add anyone else.";
+/** Joining a household that already has its two people: /join/[code]'s heading and line under it. */
+export const HOUSEHOLD_FULL_TITLE = "This household is already full";
+export const HOUSEHOLD_FULL_BODY = "Stuff Locator households are for two people.";
+/** The same, as one sentence, where there's no heading to carry the first half. */
+export const HOUSEHOLD_FULL_MESSAGE = `${HOUSEHOLD_FULL_TITLE}. ${HOUSEHOLD_FULL_BODY}`;
 
 const UNIQUE_VIOLATION = "23505";
 const CHECK_VIOLATION = "23514";

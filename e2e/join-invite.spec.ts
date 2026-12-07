@@ -1,10 +1,13 @@
 import { randomUUID } from "node:crypto";
 import { test, expect, type Page } from "@playwright/test";
+import { expectNoSeriousAxeViolations } from "./axe";
 import {
   addSeededPartner,
   countHouseholdsForUser,
   householdIdsForUser,
+  redeemInviteAsNewUser,
   seedInviteForNewHousehold,
+  signedInClient,
 } from "./supabase-test-client";
 import { signOutViaMenu } from "./utils";
 import { STUFF_PATH } from "@/lib/routes";
@@ -96,27 +99,13 @@ test("an already-signed-in visitor redeems automatically, with no sign-up/sign-i
   expect(await householdIdsForUser(email, TEST_PASSWORD)).toEqual([householdId]);
 });
 
-test("an invalid code shows a clear, specific error state, with no partial household created", async ({ page }) => {
-  const email = `e2e-join-invalid-${randomUUID()}@example.com`;
-
-  await page.goto("/join/this-code-does-not-exist");
+test("an invalid code says so before any form, so no account is made for nothing", async ({ page }) => {
+  await page.goto("/join/000000000000");
   await page.waitForLoadState("networkidle");
-  await expect(page.getByRole("button", { name: "Create account" })).toBeVisible();
 
-  await page.getByLabel("Your name").fill("E2E Tester");
-  await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(TEST_PASSWORD);
-  await page.getByRole("button", { name: "Create account" }).click();
-
-  const alert = page.getByRole("alert");
-  await expect(alert).toBeVisible();
-  await expect(alert.getByText(/invite/i)).toBeVisible();
-  await expect(alert.getByRole("link", { name: "Back to Stuff Locator" })).toHaveAttribute("href", STUFF_PATH);
-
-  // Bootstrap's own fallback household still exists (this account isn't
-  // stranded), but exactly one — no partial/duplicate household from the
-  // failed redemption attempt.
-  expect(await countHouseholdsForUser(email, TEST_PASSWORD)).toBe(1);
+  await expect(page.getByRole("heading", { level: 1, name: "This invite link isn't valid" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Create account" })).toHaveCount(0);
+  await expect(page.getByRole("textbox")).toHaveCount(0);
 });
 
 test("toggling to sign-in and joining via an existing account also redeems correctly", async ({ page }) => {
@@ -141,23 +130,100 @@ test("toggling to sign-in and joining via an existing account also redeems corre
   expect(await householdIdsForUser(email, TEST_PASSWORD)).toEqual([householdId]);
 });
 
-test("joining a household that already has two people says so, and leaves the joiner in their own household", async ({
+test("a third person opening a used link sees 'already full' with no form, and can start their own", async ({
   page,
 }) => {
-  const { code, householdId } = await seedInviteForNewHousehold(`Full household ${randomUUID().slice(0, 8)}`);
+  const consoleErrors: string[] = [];
+  page.on("console", (msg) => {
+    if (msg.type() === "error") {
+      consoleErrors.push(msg.text());
+    }
+  });
+
+  const { code } = await seedInviteForNewHousehold(`Used ${randomUUID().slice(0, 8)}`);
+  await redeemInviteAsNewUser(code);
+
+  await page.goto(`/join/${code}`);
+  await page.waitForLoadState("networkidle");
+
+  await expect(page.getByRole("heading", { level: 1, name: "This household is already full" })).toBeVisible();
+  await expect(page.getByText("Stuff Locator households are for two people.")).toBeVisible();
+  await expect(page.getByRole("textbox")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Create account" })).toHaveCount(0);
+  await expectNoSeriousAxeViolations(page, "join: already full");
+
+  // Keyboard: the way out is reachable and shows its focus ring.
+  const startOwn = page.getByRole("link", { name: "Start your own household" });
+  await startOwn.focus();
+  await expect(startOwn).toBeFocused();
+
+  // 320px: nothing scrolls sideways.
+  await page.setViewportSize({ width: 320, height: 640 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(
+    0,
+  );
+
+  await page.keyboard.press("Enter");
+  await page.waitForURL("/sign-up");
+  expect(consoleErrors).toEqual([]);
+});
+
+test("a live link to a full household says 'already full' up front, too", async ({ page }) => {
+  const { code, householdId } = await seedInviteForNewHousehold(`Full ${randomUUID().slice(0, 8)}`);
   await addSeededPartner(householdId);
-  const email = `e2e-join-full-${randomUUID()}@example.com`;
+
+  await page.goto(`/join/${code}`);
+  await page.waitForLoadState("networkidle");
+
+  await expect(page.getByRole("heading", { level: 1, name: "This household is already full" })).toBeVisible();
+  await expect(page.getByRole("textbox")).toHaveCount(0);
+});
+
+test("the race: someone joins between opening the link and submitting; same message, and no household until chosen", async ({
+  page,
+}) => {
+  const { code, householdId } = await seedInviteForNewHousehold(`Race ${randomUUID().slice(0, 8)}`);
+  const email = `e2e-join-race-${randomUUID()}@example.com`;
 
   await page.goto(`/join/${code}`);
   await page.waitForLoadState("networkidle");
   await page.getByLabel("Your name").fill("E2E Tester");
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(TEST_PASSWORD);
+
+  // The partner joins while this form is still open.
+  await addSeededPartner(householdId);
   await page.getByRole("button", { name: "Create account" }).click();
 
-  const alert = page.getByRole("alert");
-  await expect(alert.getByText("This household already has two people in it")).toBeVisible();
+  const heading = page.getByRole("heading", { level: 1, name: "This household is already full" });
+  await expect(heading).toBeVisible();
+  await expect(heading).toBeFocused();
+  await expect(page.getByText(/Your account is ready/i)).toHaveCount(0);
+  await expectNoSeriousAxeViolations(page, "join: race lands on already full");
+
+  // The account exists, but no household was made for it behind its back.
+  expect(await countHouseholdsForUser(email, TEST_PASSWORD)).toBe(0);
+
+  // Choosing to start one is what makes it, and onboarding starts there.
+  await page.getByRole("button", { name: "Start your own household" }).click();
+  await page.waitForURL(STUFF_PATH);
+  await expect(page.getByRole("heading", { name: "Stash something filed away" })).toBeVisible();
   const households = await householdIdsForUser(email, TEST_PASSWORD);
   expect(households).toHaveLength(1);
   expect(households).not.toContain(householdId);
+});
+
+test("a member opening their own household's link is told they're already in it", async ({ page }) => {
+  const email = await signUpFreshAccount(page);
+  const client = await signedInClient(email, TEST_PASSWORD);
+  const { data: invite, error } = await client.rpc("create_invite");
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  await page.goto(`/join/${invite.code}`);
+  await page.waitForLoadState("networkidle");
+
+  await expect(page.getByRole("heading", { level: 1, name: "You're already in this household" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Go to Stuff Locator" })).toHaveAttribute("href", STUFF_PATH);
 });
