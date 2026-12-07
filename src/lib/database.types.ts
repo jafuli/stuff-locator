@@ -392,6 +392,7 @@ export type Database = {
         Args: { target_household_id: string }
         Returns: boolean
       }
+      keep_alive: { Args: never; Returns: boolean }
       location_depth: { Args: { p_location_id: string }; Returns: number }
       location_path_text: { Args: { p_location_id: string }; Returns: string }
       location_subtree_height: {
