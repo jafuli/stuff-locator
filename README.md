@@ -6,6 +6,8 @@ It is deliberately **not** a whole-house inventory. The failure mode for this ca
 
 **Live demo:** <https://stuff-locator.vercel.app> — see [DEPLOYMENT.md](DEPLOYMENT.md) for how it's deployed.
 
+**Try it without an account:** <https://stuff-locator.vercel.app/demo> gives you your own sample household for a day, already shared with a made-up partner. It's deleted when you sign out ([ADR 0017](./docs/adr/0017-anonymous-demo-sessions.md)).
+
 ## Screenshots
 
 | Find — everything, searchable, with full location paths | Stash — autocomplete over full paths |
@@ -34,6 +36,7 @@ Working against real data, with row-level security scoping every read and write 
 - **Stash / Home / Browse / item detail / edit / delete** — real reads and writes
 - **Activity** — an append-only event log of who added, moved, renamed, edited or deleted what ([ADR 0011](./docs/adr/0011-activity-events.md))
 - **Invite a partner** — generate a link, redeem it, land in the inviter's household
+- **Demo** — `/demo` gives each visitor their own throwaway, seeded household through an anonymous session, behind Cloudflare Turnstile; sign-out or the daily cron deletes it ([ADR 0017](./docs/adr/0017-anonymous-demo-sessions.md))
 - **PWA** — installable, with a service worker and an offline fallback
 
 One thing differs from the product design and is called out rather than glossed:
