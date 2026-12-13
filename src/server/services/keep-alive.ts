@@ -21,3 +21,18 @@ export async function pingDatabase(supabase: SupabaseClient<Database>): Promise<
   }
   return { ok: true };
 }
+
+/**
+ * The daily demo sweep (ADR 0017): public.cleanup_demos() deletes every
+ * demo household past its 24-hour expiry with its anonymous user, and any
+ * anonymous user left without a household for more than a day. Granted to
+ * anon like keep_alive(), because the cron is signed out; see its migration
+ * for why that is safe. It returns nothing, so success is "no error".
+ */
+export async function cleanUpDemos(supabase: SupabaseClient<Database>): Promise<KeepAliveResult> {
+  const { error } = await supabase.rpc("cleanup_demos");
+  if (error) {
+    return { ok: false, error: error.message };
+  }
+  return { ok: true };
+}
