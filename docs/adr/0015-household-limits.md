@@ -30,6 +30,15 @@ household (CLAUDE.md), so limits well above real use cost nobody anything.
 | Place name | 60 characters | CHECK constraint | `23514` |
 | Household name / display name | 50 / 50 characters | CHECK constraints | `23514` |
 | Activity events kept per household | newest 200 | `record_activity_event` | — |
+| Anonymous (demo) users can't create or join a household | — | `create_household`, `redeem_invite` | `SL006` |
+| No invites in a demo household | — | `create_invite` | `SL007` |
+| A demo needs the seeded partner | — | `start_demo` | `SL008` |
+| Demo functions only in an anonymous demo session | — | `start_demo`, `end_demo` | `SL009` |
+
+`SL006`–`SL009` were added on 2026-12-13 with demo households (ADR 0017).
+They are refusals rather than limits, but they share this table so every
+`SL` code is listed in one place. The caps above apply to demo households
+unchanged.
 
 The place cap was 200 until 2026-11-24. Itamar: a household doesn't need more
 places than things. Retention was 500 until later the same day. It became
