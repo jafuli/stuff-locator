@@ -1,4 +1,5 @@
-import { test, expect, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { test, expect } from "./turnstile";
 import { MARKETING_PATH } from "@/lib/routes";
 
 // The signed-out pages (marketing home, the auth pages, the invite landing)

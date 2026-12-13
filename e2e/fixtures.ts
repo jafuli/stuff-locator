@@ -1,7 +1,8 @@
 import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { test as base, expect, type BrowserContext, type Request } from "@playwright/test";
+import type { BrowserContext, Request } from "@playwright/test";
+import { test as base, expect } from "./turnstile";
 import { isHuggingFaceRequest } from "../src/lib/search/model-hosts";
 
 // Find downloads a ~23 MB embedding model from Hugging Face, the only

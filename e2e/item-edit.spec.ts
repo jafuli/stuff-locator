@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
-import { test, expect, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { test, expect } from "./turnstile";
 import { seedItem, seedLocationChain } from "./supabase-test-client";
 import { tabUntilFocused, tabUntilHrefFocused } from "./utils";
 import { STUFF_PATH } from "@/lib/routes";

@@ -1,6 +1,8 @@
 import { randomUUID } from "node:crypto";
-import { test, expect, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { test, expect } from "./turnstile";
 import { seedLocationChain, signedInClient } from "./supabase-test-client";
+import { skipGuidedSetup } from "./utils";
 import { STUFF_PATH } from "@/lib/routes";
 
 // Display names (Notion: "Display names: let people set their own name"):
@@ -18,6 +20,7 @@ async function signUp(page: Page, name: string): Promise<string> {
   await page.getByLabel("Password").fill(TEST_PASSWORD);
   await page.getByRole("button", { name: "Create account" }).click();
   await page.waitForURL(STUFF_PATH);
+  await skipGuidedSetup(page);
   return email;
 }
 

@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
-import { test, expect, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { test, expect } from "./turnstile";
 import { seedItem, seedLocationChain } from "./supabase-test-client";
 import { signOutViaMenu } from "./utils";
 import { MARKETING_PATH, STUFF_PATH } from "@/lib/routes";
@@ -141,6 +142,9 @@ test("the return-to path survives sign-in, so a shared link lands where it point
   const locationId = await seedLocationChain(email, TEST_PASSWORD, ["Bedroom", "Filing box"]);
   const itemName = `Passport ${randomUUID()}`;
   const itemId = await seedItem(email, TEST_PASSWORD, { name: itemName, locationId });
+  // With an item, the Stuff screen is no longer the guided onboarding,
+  // which hides the nav and the household button.
+  await page.reload();
 
   await signOutViaMenu(page);
   await page.waitForURL("/sign-in");

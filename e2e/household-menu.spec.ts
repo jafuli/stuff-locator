@@ -1,7 +1,8 @@
 import { randomUUID } from "node:crypto";
-import { test, expect, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { test, expect } from "./turnstile";
 import { expectNoSeriousAxeViolations } from "./axe";
-import { openHouseholdMenu, tabUntilFocused } from "./utils";
+import { openHouseholdMenu, skipGuidedSetup, tabUntilFocused } from "./utils";
 import { STUFF_PATH } from "@/lib/routes";
 
 const TEST_PASSWORD = "correct-horse-battery-1";
@@ -16,6 +17,8 @@ async function signUpFreshAccount(page: Page): Promise<void> {
   await page.waitForURL(STUFF_PATH);
   // Hydrated before any keyboard driving: Tab presses during hydration can
   // land on a page that's about to re-render.
+  await page.waitForLoadState("networkidle");
+  await skipGuidedSetup(page);
   await page.waitForLoadState("networkidle");
 }
 

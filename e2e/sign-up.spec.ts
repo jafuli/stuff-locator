@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./turnstile";
 import { countHouseholdsForUser } from "./supabase-test-client";
 import { tabUntilFocused } from "./utils";
 import { STUFF_PATH } from "@/lib/routes";

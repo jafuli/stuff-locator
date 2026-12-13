@@ -60,3 +60,13 @@ export async function signOutViaMenu(page: Page): Promise<void> {
   await openHouseholdMenu(page);
   await page.getByRole("button", { name: "Sign out" }).click();
 }
+
+/**
+ * A brand-new household opens on the guided onboarding, which hides the
+ * floating nav and with it the household button. Specs about the nav or
+ * the sheet skip the wizard first, as a person who wanted them would.
+ */
+export async function skipGuidedSetup(page: Page): Promise<void> {
+  await page.getByRole("button", { name: "Skip guided setup" }).click();
+  await page.getByRole("button", { name: "Household menu" }).waitFor();
+}
