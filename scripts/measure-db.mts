@@ -39,6 +39,11 @@ import path from "node:path";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "../src/lib/database.types";
 
+// Supabase Auth requires a CAPTCHA token on password sign-in (ADR 0017).
+// Locally and in CI it checks Cloudflare's always-pass test secret, which
+// accepts this dummy token.
+const CAPTCHA_TOKEN = "XXXX.DUMMY.TOKEN.XXXX";
+
 type Client = SupabaseClient<Database>;
 
 interface TableSize {
@@ -189,7 +194,11 @@ async function newPerson(label: string, displayName: string): Promise<Person> {
   createdUserIds.push(data.user.id);
   // Sign in once, so sessions / refresh_tokens / audit_log_entries are counted.
   const anon = createClient<Database>(SUPABASE_URL, ANON_KEY, { auth: { persistSession: false } });
-  const { data: session, error: signInError } = await anon.auth.signInWithPassword({ email, password: PASSWORD });
+  const { data: session, error: signInError } = await anon.auth.signInWithPassword({
+    email,
+    password: PASSWORD,
+    options: { captchaToken: CAPTCHA_TOKEN },
+  });
   if (signInError) {
     throw new Error(`signIn ${label}: ${signInError.message}`);
   }

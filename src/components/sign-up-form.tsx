@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/ui/form-field";
 import { useFieldErrors } from "@/components/use-field-errors";
 import { HouseholdBootstrapNotice } from "@/components/household-bootstrap-notice";
+import { CAPTCHA_FAILED_MESSAGE, useCaptcha } from "@/components/turnstile";
 import { BOOTSTRAP_NOTICE_AUTO_CONTINUE_MS, triggerHouseholdBootstrap } from "@/lib/household-bootstrap-client";
 import {
   normalizeDisplayName,
@@ -89,6 +90,7 @@ export function SignUpForm({ invite, next = DEFAULT_REDIRECT_PATH }: SignUpFormP
   const [confirmationSent, setConfirmationSent] = useState(false);
   const [showBootstrapNotice, setShowBootstrapNotice] = useState(false);
   const autoContinueTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const captcha = useCaptcha();
 
   useEffect(() => {
     return () => {
@@ -121,6 +123,16 @@ export function SignUpForm({ invite, next = DEFAULT_REDIRECT_PATH }: SignUpFormP
 
     setSubmitError(null);
     setIsSubmitting(true);
+    // Supabase Auth requires a Turnstile token on every sign-up (ADR 0017);
+    // tokens are single-use, so the widget is reset after each attempt.
+    const captchaToken = await captcha.waitForToken();
+    if (captchaToken === null) {
+      // Ask the widget again, so the next submit has a chance.
+      captcha.reset();
+      setIsSubmitting(false);
+      setSubmitError(CAPTCHA_FAILED_MESSAGE);
+      return;
+    }
     const supabase = createClient();
     // The name rides along as user metadata; the auth.users trigger
     // (handle_new_user) turns it into the profile's display name, and the
@@ -128,8 +140,9 @@ export function SignUpForm({ invite, next = DEFAULT_REDIRECT_PATH }: SignUpFormP
     const { data, error } = await supabase.auth.signUp({
       email,
       password,
-      options: { data: { display_name: normalizeDisplayName(name) } },
+      options: { data: { display_name: normalizeDisplayName(name) }, captchaToken },
     });
+    captcha.reset();
 
     if (error) {
       setIsSubmitting(false);
@@ -248,6 +261,7 @@ export function SignUpForm({ invite, next = DEFAULT_REDIRECT_PATH }: SignUpFormP
         error={fieldErrors.password}
         disabled={isSubmitting}
       />
+      {captcha.widget}
       {submitError ? (
         <p role="alert" className="text-meta text-signal">
           {submitError}

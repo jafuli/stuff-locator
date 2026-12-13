@@ -19,6 +19,11 @@ import { afterAll, describe, expect, test } from "vitest";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
 
+// Supabase Auth requires a CAPTCHA token on password sign-in (ADR 0017).
+// Locally and in CI it checks Cloudflare's always-pass test secret, which
+// accepts this dummy token.
+const CAPTCHA_TOKEN = "XXXX.DUMMY.TOKEN.XXXX";
+
 // Duplicated from the other integration test files rather than extracted:
 // see create-household-rpc.test.ts's comment on self-containment.
 function requireEnv(name: string): string {
@@ -67,7 +72,11 @@ async function createSignedInUser(label: string): Promise<TestUser> {
   createdUserIds.push(data.user.id);
 
   const signIn = createClient<Database>(SUPABASE_URL, ANON_KEY);
-  const { data: session, error: signInError } = await signIn.auth.signInWithPassword({ email, password: PASSWORD });
+  const { data: session, error: signInError } = await signIn.auth.signInWithPassword({
+    email,
+    password: PASSWORD,
+    options: { captchaToken: CAPTCHA_TOKEN },
+  });
   if (signInError) {
     throw new Error(`failed to sign in as "${label}": ${signInError.message}`);
   }

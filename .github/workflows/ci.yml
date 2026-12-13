@@ -18,6 +18,9 @@ jobs:
       # UI smoke test step runs.
       NEXT_PUBLIC_SUPABASE_URL: https://placeholder.supabase.co
       NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: placeholder-publishable-key
+      # Cloudflare Turnstile's always-pass test site key, paired with the test
+      # secret in supabase/config.toml (ADR 0017). Public by design.
+      NEXT_PUBLIC_TURNSTILE_SITE_KEY: 1x00000000000000000000AA
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7

@@ -5,6 +5,7 @@ import { useState, type SubmitEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/ui/form-field";
 import { useFieldErrors } from "@/components/use-field-errors";
+import { CAPTCHA_FAILED_MESSAGE, useCaptcha } from "@/components/turnstile";
 import { validateEmail } from "@/lib/auth-validation";
 import { createClient } from "@/server/db/client";
 import { textLinkClassName } from "@/components/ui/text-link";
@@ -34,6 +35,8 @@ export function ForgotPasswordForm() {
   } = useFieldErrors(FIELDS);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const captcha = useCaptcha();
 
   async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -42,7 +45,19 @@ export function ForgotPasswordForm() {
       return;
     }
 
+    setSubmitError(null);
     setIsSubmitting(true);
+    // Supabase Auth requires a Turnstile token for a reset email (ADR 0017).
+    // Without one nothing can be sent, so this is the one outcome that
+    // doesn't end on the confirmation: the form says so and stays.
+    const captchaToken = await captcha.waitForToken();
+    if (captchaToken === null) {
+      // Ask the widget again, so the next submit has a chance.
+      captcha.reset();
+      setIsSubmitting(false);
+      setSubmitError(CAPTCHA_FAILED_MESSAGE);
+      return;
+    }
     // A try/catch here, not just checking the returned `error`: Supabase's
     // own client re-throws (rather than resolving to `{ error }`) for
     // anything it doesn't recognize as a structured AuthError — a raw
@@ -53,6 +68,7 @@ export function ForgotPasswordForm() {
       const supabase = createClient();
       const { error } = await supabase.auth.resetPasswordForEmail(email, {
         redirectTo: `${window.location.origin}/reset-password`,
+        captchaToken,
       });
       if (error) {
         console.error("[forgot-password]", error.message);
@@ -60,6 +76,7 @@ export function ForgotPasswordForm() {
     } catch (error) {
       console.error("[forgot-password]", error);
     }
+    captcha.reset();
     setIsSubmitting(false);
     setSubmitted(true);
   }
@@ -93,6 +110,12 @@ export function ForgotPasswordForm() {
         error={fieldErrors.email}
         disabled={isSubmitting}
       />
+      {captcha.widget}
+      {submitError ? (
+        <p role="alert" className="text-meta text-signal">
+          {submitError}
+        </p>
+      ) : null}
       <Button type="submit" variant="primary" isLoading={isSubmitting}>
         {isSubmitting ? "Sending…" : "Send reset link"}
       </Button>

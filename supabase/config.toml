@@ -232,10 +232,18 @@ token_verifications = 30
 web3 = 30
 
 # Configure one of the supported captcha providers: `hcaptcha`, `turnstile`.
-# [auth.captcha]
-# enabled = true
-# provider = "hcaptcha"
-# secret = ""
+#
+# Cloudflare Turnstile on every sign-up, password sign-in, password reset and
+# anonymous (demo) sign-in (ADR 0017). Locally and in CI this is Cloudflare's
+# always-pass TEST secret, paired with the always-pass test site key in
+# .env.example (NEXT_PUBLIC_TURNSTILE_SITE_KEY), so tests pass the dummy token
+# "XXXX.DUMMY.TOKEN.XXXX". Auth still verifies each token with Cloudflare, so
+# signing in locally needs network access. Production uses real keys, set in
+# the dashboard (DEPLOYMENT.md), never here.
+[auth.captcha]
+enabled = true
+provider = "turnstile"
+secret = "1x0000000000000000000000000000000AA"
 
 [auth.email]
 # Allow/disallow new user signups via email to your project.
