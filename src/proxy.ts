@@ -12,10 +12,12 @@ import { updateSession } from "@/server/db/update-session";
 // everything else needs a session. It is deliberately an *optimistic*
 // check on the cookie's verified claims, not the app's authorisation
 // story: the real-data pages each still call auth.getUser() themselves.
-// See docs/adr/0006-route-protection.md for why both exist.
+// See docs/adr/0006-route-protection.md for why both exist. A session whose
+// demo has been deleted goes to "Your demo has ended" (ADR 0017): see
+// updateSession for how that is detected, once, here.
 export async function proxy(request: NextRequest) {
-  const { response, claims } = await updateSession(request);
-  const decision = resolveRoute(request.nextUrl.pathname, request.nextUrl.search, claims !== null);
+  const { response, claims, demoEnded } = await updateSession(request);
+  const decision = resolveRoute(request.nextUrl.pathname, request.nextUrl.search, claims !== null, demoEnded);
 
   if (decision.kind === "next") {
     return response;

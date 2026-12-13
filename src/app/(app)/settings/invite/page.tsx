@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { InvitePanel } from "@/components/invite-panel";
+import { DEMO_ERROR_CODES } from "@/lib/demo";
 import { LIMIT_ERROR_CODES } from "@/lib/limits";
 import { createClient } from "@/server/db/server";
 import { buttonClassName } from "@/components/ui/button";
@@ -35,17 +36,24 @@ export default async function Page(props: PageProps<"/settings/invite">) {
   // a lock on the household row, so two loads at once get the same code.
   // It refuses (SL005) once the household has its two members, and raises
   // if the caller has no household at all (the error boundary shows that).
+  // In a demo household it refuses with SL007 (ADR 0017): the database, not
+  // just this page, keeps invites off there, and this page says why.
   const { data: invite, error: inviteError } = await supabase.rpc("create_invite");
   const householdFull = inviteError?.code === LIMIT_ERROR_CODES.householdFull;
+  const invitesOffInDemo = inviteError?.code === DEMO_ERROR_CODES.invitesOffInDemo;
 
-  if (inviteError && !householdFull) {
+  if (inviteError && !householdFull && !invitesOffInDemo) {
     throw new Error(inviteError.message);
   }
 
   return (
     <main className="flex flex-col gap-4 px-gutter pt-6">
       <h1 className="text-display text-ink">Invite your partner</h1>
-      {householdFull || !invite ? (
+      {invitesOffInDemo ? (
+        <p className="text-body text-ink">
+          Invites are off in the demo. In your own household, this is where you&apos;d get a link for your partner.
+        </p>
+      ) : householdFull || !invite ? (
         <p className="text-body text-ink">
           Your household is complete: you and your partner are both in. A household is made for two, so there&apos;s no
           one left to invite.

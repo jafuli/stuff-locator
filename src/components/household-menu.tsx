@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { DisplayNameEditor } from "@/components/display-name-editor";
 import { SignOutButton } from "@/components/sign-out-button";
-import { useHasSession } from "@/components/use-has-session";
+import { useSessionKind } from "@/components/use-has-session";
 import { Dialog } from "@/components/ui/dialog";
 import { householdInitials } from "@/lib/household-initials";
 import { householdTitle, readHouseholdIdentity, type HouseholdIdentity } from "@/lib/household-title";
@@ -60,7 +60,8 @@ function useHouseholdIdentity(enabled: boolean): { identity: HouseholdIdentity |
  * Renders nothing without a session, like the Sign out control it replaces.
  */
 export function HouseholdMenu() {
-  const hasSession = useHasSession();
+  const sessionKind = useSessionKind();
+  const hasSession = sessionKind !== "none";
   const { identity, reload } = useHouseholdIdentity(hasSession);
   const [open, setOpen] = useState(false);
   // Dialog hands focus back to whatever had it on open; the ref is here so
@@ -105,7 +106,7 @@ export function HouseholdMenu() {
             <DisplayNameEditor onSaved={reload} />
           </li>
           <li>
-            <SignOutButton assumeSession />
+            <SignOutButton assumeSession demo={sessionKind === "demo"} />
           </li>
         </ul>
       </Dialog>

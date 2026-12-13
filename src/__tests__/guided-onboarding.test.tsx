@@ -365,3 +365,27 @@ test("in an onboarding step, an empty Add item focuses Name, and its error clear
   expect(screen.queryByText("Enter a name for this item.")).toBeNull();
   expect(stashRpc).not.toHaveBeenCalled();
 });
+
+// ADR 0017: in a demo the partner is already in, so the closing step
+// explains that instead of inviting. Nothing else in the wizard changes.
+test("in a demo, the last step says the partner is already in, and Finish completes onboarding", async () => {
+  const user = userEvent.setup();
+  render(<GuidedOnboarding householdId={HOUSEHOLD_ID} locations={LOCATIONS} isDemo />);
+
+  // The item steps are the same as anywhere else.
+  expect(screen.getByRole("heading", { name: "Stash something filed away" })).toBeDefined();
+  expect(screen.getByRole("button", { name: "Skip guided setup" })).toBeDefined();
+
+  await user.click(screen.getByRole("button", { name: "Skip this step" }));
+  await user.click(screen.getByRole("button", { name: "Skip this step" }));
+  await user.click(screen.getByRole("button", { name: "Skip this step" }));
+
+  expect(screen.getByRole("heading", { name: "Maya's already in" })).toBeDefined();
+  expect(screen.getByText(/this is where you'd invite your partner/)).toBeDefined();
+  expect(screen.queryByRole("button", { name: "Invite your partner" })).toBeNull();
+
+  await user.click(screen.getByRole("button", { name: "Finish" }));
+  expect(updateEq).toHaveBeenCalledWith("id", HOUSEHOLD_ID);
+  expect(refresh).toHaveBeenCalled();
+  expect(push).not.toHaveBeenCalled();
+});

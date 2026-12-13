@@ -9,7 +9,7 @@ import {
   requiresAuth,
   resolveRoute,
 } from "@/lib/route-access";
-import { MARKETING_PATH, STUFF_PATH } from "@/lib/routes";
+import { DEMO_ENDED_PATH, DEMO_PATH, MARKETING_PATH, STUFF_PATH } from "@/lib/routes";
 
 // The routes the route-protection task's Acceptance Criteria named as
 // protected. Spelled out one per entry rather than generated, so the list is
@@ -178,4 +178,23 @@ test("every listed route is a real page, and none is both public and protected",
   expect(stale).toEqual([]);
   const both = PUBLIC_ROUTES.filter((route) => (PROTECTED_ROUTES as readonly string[]).includes(route));
   expect(both).toEqual([]);
+});
+
+// ADR 0017: the demo's pages are for people without an account.
+test("the demo's front door and its ended page are public", () => {
+  expect(requiresAuth(DEMO_PATH)).toBe(false);
+  expect(requiresAuth(DEMO_ENDED_PATH)).toBe(false);
+  expect(resolveRoute(DEMO_PATH, "", true)).toEqual({ kind: "next" });
+});
+
+test("a protected page from an ended demo goes to the ended page, not to sign-in", () => {
+  expect(resolveRoute(STUFF_PATH, "", false, true)).toEqual({ kind: "redirect", pathname: DEMO_ENDED_PATH });
+  // Still-valid claims for a deleted user: the same.
+  expect(resolveRoute("/activity", "?x=1", true, true)).toEqual({ kind: "redirect", pathname: DEMO_ENDED_PATH });
+});
+
+test("an ended demo can still reach public pages, including /demo to start again", () => {
+  expect(resolveRoute(DEMO_PATH, "", false, true)).toEqual({ kind: "next" });
+  expect(resolveRoute(DEMO_ENDED_PATH, "", false, true)).toEqual({ kind: "next" });
+  expect(resolveRoute(MARKETING_PATH, "", true, true)).toEqual({ kind: "next" });
 });

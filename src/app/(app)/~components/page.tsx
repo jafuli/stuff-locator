@@ -11,6 +11,7 @@ import { StuffList } from "@/components/stuff-list";
 import { StuffViewChips } from "@/components/stuff-view-chips";
 import { ItemCardSkeleton } from "@/components/item-card-skeleton";
 import { TabCapsule } from "@/components/tab-capsule";
+import { DemoMarker } from "@/components/demo-marker";
 import { PathPickerDemo } from "./path-picker-demo";
 import {
   CharacterCounterDemo,
@@ -245,6 +246,15 @@ export default function ComponentsDemoPage() {
       <Section id="household-sheet-heading" title="Household button and sheet">
         <ThemePair>
           <HouseholdSheetDemo />
+        </ThemePair>
+      </Section>
+
+      <Section id="demo-marker-heading" title="Demo household marker (ADR 0017)">
+        <ThemePair>
+          <div>
+            <DemoMarker />
+            <p className="px-gutter pt-6 text-display text-ink">What are you looking for?</p>
+          </div>
         </ThemePair>
       </Section>
 

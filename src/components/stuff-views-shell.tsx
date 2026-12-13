@@ -2,6 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useHideNavWhile } from "@/components/app-chrome";
 import { StashLink } from "@/components/stash-link";
 import { StuffListSkeleton } from "@/components/stuff-list-skeleton";
 import { StuffSearchInput } from "@/components/stuff-search-input";
@@ -130,11 +131,14 @@ export function StuffViewsShell({ children }: { children: ReactNode }) {
 
 /**
  * Rendered by a page under the shell once its data is loaded: tells the
- * header which header to show, and that the search field can be used. Unmounting (the page being replaced) puts the header back into its
+ * header which header to show, and that the search field can be used. In
+ * "onboarding" mode it also hides the floating nav. Unmounting (the page being replaced) puts the header back into its
  * loading state.
  */
 export function RegisterStuffView({ mode }: RegisteredStuffView) {
   const { setView } = useStuffViews();
+  // The guided onboarding hides the floating nav while it runs (app-chrome.tsx).
+  useHideNavWhile(mode === "onboarding");
   useEffect(() => {
     setView({ mode });
     return () => {
