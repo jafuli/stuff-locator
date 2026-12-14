@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { Page } from "@playwright/test";
 import { test, expect } from "./turnstile";
 import { countHouseholdsForUser } from "./supabase-test-client";
-import { signOutViaMenu } from "./utils";
+import { signOutViaMenu, skipGuidedSetup } from "./utils";
 import { STUFF_PATH } from "@/lib/routes";
 
 // Runs against a real local Supabase stack — see sign-up.spec.ts's header
@@ -35,6 +35,8 @@ test("sign-up, sign-out, and sign-in with the same credentials round-trip back t
 
   const email = await signUpFreshAccount(page);
   await expect(page.getByRole("heading", { level: 1, name: "What are you looking for?" })).toBeVisible();
+  // A new household opens on the guided onboarding, which hides the nav.
+  await skipGuidedSetup(page);
 
   await signOutViaMenu(page);
   await page.waitForURL("/sign-in");

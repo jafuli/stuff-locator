@@ -327,3 +327,17 @@ body {
     scroll-behavior: auto !important;
   }
 }
+
+/* ------------------------------------------------------------- app chrome */
+
+/*
+  The guided onboarding hides the floating nav and its clearance while it
+  runs, for every household: the wizard is the one way forward, with its own
+  "Skip guided setup". Its root carries data-hides-nav; the nav's and the
+  clearance's roots carry data-site-nav. A CSS rule rather than React state,
+  so it holds from the server's first paint: state set in an effect let the
+  nav paint, then vanish under a click as the page hydrated.
+*/
+body:has([data-hides-nav]) [data-site-nav] {
+  display: none;
+}

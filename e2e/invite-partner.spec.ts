@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { Page } from "@playwright/test";
 import { test, expect } from "./turnstile";
 import { addSeededPartnerFor } from "./supabase-test-client";
-import { tabUntilFocused } from "./utils";
+import { skipGuidedSetup, tabUntilFocused } from "./utils";
 import { STUFF_PATH } from "@/lib/routes";
 
 // Invite-partner UI (/settings/invite) needs a real signed-in session — it
@@ -32,6 +32,9 @@ async function signUpFreshAccount(page: Page): Promise<string> {
 
 test("the household button is a keyboard-reachable entry point into the invite flow", async ({ page }) => {
   await signUpFreshAccount(page);
+  // A new household opens on the guided onboarding, which hides the nav.
+  await skipGuidedSetup(page);
+  await page.waitForLoadState("networkidle");
 
   const menuButton = page.getByRole("button", { name: "Household menu" });
   await expect(menuButton).toBeVisible();

@@ -23,7 +23,6 @@ vi.mock("@/server/db/client", () => ({
 // Static import is safe here: vi.mock calls are hoisted above imports, so
 // next/navigation and @/server/db/client are already mocked by the time
 // site-nav.tsx evaluates them.
-import { AppChromeProvider, useHideNavWhile } from "@/components/app-chrome";
 import { NavClearance, SiteNav } from "@/components/site-nav";
 import { STUFF_PATH } from "@/lib/routes";
 
@@ -56,30 +55,16 @@ test("NavClearance reserves room for the floating nav", () => {
   expect(container.firstChild).not.toBeNull();
 });
 
-// The guided onboarding hides the floating nav, for every household
-// (app-chrome.tsx). RegisterStuffView's "onboarding" mode is the signal.
-test("the nav and its clearance are hidden while a page asks for it, and come back when it unmounts", () => {
+// The guided onboarding hides the nav and its clearance with a CSS rule
+// (globals.css: body:has([data-hides-nav]) [data-site-nav]). jsdom doesn't
+// apply it, so this pins the hook on each side; e2e checks the hiding itself.
+test("the nav and its clearance both carry the marker the onboarding's CSS rule hides", () => {
   usePathname.mockReturnValue(STUFF_PATH);
-
-  function Wizard({ running }: { running: boolean }) {
-    useHideNavWhile(running);
-    return null;
-  }
-
-  const { rerender } = render(
-    <AppChromeProvider>
-      <Wizard running />
+  const { container } = render(
+    <>
       <SiteNav />
       <NavClearance />
-    </AppChromeProvider>,
+    </>,
   );
-  expect(screen.queryByRole("navigation", { name: "Primary" })).toBeNull();
-
-  rerender(
-    <AppChromeProvider>
-      <SiteNav />
-      <NavClearance />
-    </AppChromeProvider>,
-  );
-  expect(screen.getByRole("navigation", { name: "Primary" })).toBeDefined();
+  expect(container.querySelectorAll("[data-site-nav]")).toHaveLength(2);
 });

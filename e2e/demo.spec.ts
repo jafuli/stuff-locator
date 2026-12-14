@@ -158,6 +158,8 @@ test("sign-out ends the demo: the ended page, and the household and user are gon
   const household = await demoHouseholdOf(userId);
   expect(household).not.toBeNull();
 
+  // The wizard hides the nav; Skip guided setup is the way out of it.
+  await page.getByRole("button", { name: "Skip guided setup" }).click();
   await openHouseholdMenu(page);
   await expect(page.getByText("Signing out ends the demo. Nothing in it is kept.")).toBeVisible();
   await page.getByRole("button", { name: "Sign out" }).click();

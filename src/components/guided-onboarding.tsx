@@ -217,7 +217,8 @@ export function GuidedOnboarding({ householdId, locations, isDemo = false }: Gui
   const isInviteStep = step === ITEM_STEPS.length;
 
   return (
-    <div className="flex flex-col gap-3 rounded-panel border border-hairline bg-surface p-4">
+    // data-hides-nav: the floating nav is hidden while this is on the page (globals.css).
+    <div data-hides-nav="" className="flex flex-col gap-3 rounded-panel border border-hairline bg-surface p-4">
       <div className="flex items-center justify-between gap-2">
         <p aria-live="polite" className="text-section-label text-muted">
           Step {step + 1} of {TOTAL_STEPS}

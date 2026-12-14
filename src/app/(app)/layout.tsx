@@ -1,5 +1,4 @@
 import { headers } from "next/headers";
-import { AppChromeProvider } from "@/components/app-chrome";
 import { DemoMarker } from "@/components/demo-marker";
 import { NavClearance, SiteNav } from "@/components/site-nav";
 import { DEMO_SESSION_HEADER } from "@/lib/demo";
@@ -14,8 +13,8 @@ import { DEMO_SESSION_HEADER } from "@/lib/demo";
 // SiteNav is position: fixed, so it can sit inside the root layout's scroll
 // container without scrolling with the page.
 //
-// AppChromeProvider lets a page hide the nav (the guided onboarding does,
-// for every household).
+// The guided onboarding hides the nav and its clearance for every
+// household, with a CSS rule keyed on data-hides-nav (globals.css).
 //
 // In a demo household (ADR 0017) every screen starts with a quiet "Demo
 // household" line. Whether this is one comes from the proxy, which already
@@ -27,11 +26,11 @@ import { DEMO_SESSION_HEADER } from "@/lib/demo";
 export default async function AppLayout({ children }: LayoutProps<"/">) {
   const isDemo = (await headers()).get(DEMO_SESSION_HEADER) === "1";
   return (
-    <AppChromeProvider>
+    <>
       {isDemo ? <DemoMarker /> : null}
       {children}
       <NavClearance />
       <SiteNav />
-    </AppChromeProvider>
+    </>
   );
 }

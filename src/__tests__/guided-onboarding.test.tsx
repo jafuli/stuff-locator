@@ -389,3 +389,8 @@ test("in a demo, the last step says the partner is already in, and Finish comple
   expect(refresh).toHaveBeenCalled();
   expect(push).not.toHaveBeenCalled();
 });
+
+test("the wizard marks itself so the floating nav is hidden from the first paint (globals.css)", () => {
+  const { container } = renderOnboarding();
+  expect(container.querySelector("[data-hides-nav]")).not.toBeNull();
+});

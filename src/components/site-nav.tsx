@@ -1,7 +1,6 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { useNavHidden } from "@/components/app-chrome";
 import { HouseholdMenu } from "@/components/household-menu";
 import { TabCapsule } from "@/components/tab-capsule";
 import { NAV_TABS } from "@/lib/nav-tabs";
@@ -25,13 +24,12 @@ import { NAV_TABS } from "@/lib/nav-tabs";
  */
 export function SiteNav() {
   const pathname = usePathname();
-  const hidden = useNavHidden();
-  // Hidden while the guided onboarding runs (app-chrome.tsx).
-  if (hidden) {
-    return null;
-  }
+  // data-site-nav: hidden while the guided onboarding runs (globals.css).
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-4 pb-[calc(var(--spacing-space-6)+env(safe-area-inset-bottom))] min-[375px]:px-5">
+    <div
+      data-site-nav=""
+      className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-4 pb-[calc(var(--spacing-space-6)+env(safe-area-inset-bottom))] min-[375px]:px-5"
+    >
       <div className="mx-auto flex w-full max-w-sm flex-col items-end gap-3">
         <div className="pointer-events-auto">
           <HouseholdMenu />
@@ -48,12 +46,8 @@ export function SiteNav() {
  * Blank space at the end of the scrolling page content, as tall as the
  * floating nav, so the capsule (and the household button above it) can never
  * cover the last row. Rendered by (app)/layout.tsx right after the page, so
- * it only exists where the nav does, and not while the nav is hidden.
+ * it only exists where the nav does, and is hidden with it (globals.css).
  */
 export function NavClearance() {
-  const hidden = useNavHidden();
-  if (hidden) {
-    return null;
-  }
-  return <div aria-hidden="true" className="h-nav-clearance" />;
+  return <div aria-hidden="true" data-site-nav="" className="h-nav-clearance" />;
 }
