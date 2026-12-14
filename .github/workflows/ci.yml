@@ -73,6 +73,11 @@ jobs:
             echo "SUPABASE_ANON_KEY=$(grep '^ANON_KEY=' /tmp/supabase-status.env | cut -d= -f2- | tr -d '"')"
             echo "SUPABASE_SERVICE_ROLE_KEY=$(grep '^SERVICE_ROLE_KEY=' /tmp/supabase-status.env | cut -d= -f2- | tr -d '"')"
           } >> "$GITHUB_ENV"
+      # The demo partner ("Maya", ADR 0017) is created through the Auth Admin
+      # API, not a migration, so a fresh stack doesn't have her. start_demo()
+      # refuses to run without her (SL008); the demo tests and specs need her.
+      - name: Seed the demo partner
+        run: npm run seed:demo-partner
       # The suite under supabase/tests/ — RLS isolation and the plpgsql
       # functions — talks to a real Postgres, so it is excluded from plain
       # `npm run test` (vitest.integration.config.mts) and, until now, ran

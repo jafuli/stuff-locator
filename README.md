@@ -76,9 +76,11 @@ No LLM, no API key, no external search service.
 ```bash
 npm install
 cp .env.example .env.local   # fill in from `npx supabase status -o env`
-npm run supabase:start       # requires Docker; applies every migration
+npm run supabase:start       # requires Docker; applies every migration, then seeds the demo partner
 npm run dev
 ```
+
+`npm run supabase:start` ends by running `npm run seed:demo-partner`, which creates the demo partner ("Maya", [ADR 0017](./docs/adr/0017-anonymous-demo-sessions.md)) through the Auth Admin API. `/demo` can't start a demo without her. `npx supabase db reset` wipes her along with everything else: run `npm run seed:demo-partner` again afterwards.
 
 `src/lib/database.types.ts` is generated from the real local schema — regenerate it (`npm run db:types`) after any new migration.
 
@@ -97,6 +99,7 @@ npm run dev
 | `npm run test:e2e` | Playwright end-to-end suite (builds, boots the app, drives it). Needs a real backend — run `npm run supabase:start` first — and the same `.env.rls.local` values, auto-loaded the same way |
 | `npm run supabase:start` / `:stop` | Local Supabase stack (Postgres + Auth + PostgREST) |
 | `npm run db:types` | Regenerate `src/lib/database.types.ts` from the local schema |
+| `npm run seed:demo-partner` | Create the demo partner (ADR 0017) through the Auth Admin API and record her in `demo_partner`. Idempotent. Reads `SUPABASE_URL`/`SUPABASE_SERVICE_ROLE_KEY` (from `.env.rls.local` locally, or the shell for production, see DEPLOYMENT.md); with neither set, uses the local stack. Runs automatically after `npm run supabase:start` |
 | `npm run measure:db` | Capacity measurement (ADR 0015): seeds typical and maxed-out households into the **local** stack through the real write functions, prints table/index/TOAST sizes per row and per household, then deletes what it made. Needs `supabase start`, Docker and `.env.rls.local`; never touches production |
 
 ## Layout

@@ -63,7 +63,7 @@ const PERMISSION_DENIED = "42501";
 describe("anon holds no privileges on the Data API tables", () => {
   // Reading is where the two denial shapes diverge most usefully: an
   // un-privileged SELECT errors, an un-policied one returns [].
-  test.each(["households", "household_members", "locations", "items", "invites", "profiles"] as const)(
+  test.each(["households", "household_members", "locations", "items", "invites", "profiles", "demo_partner"] as const)(
     "anon cannot select from %s",
     async (table) => {
       const { data, error } = await anonClient.from(table).select("*").limit(1);
@@ -95,8 +95,8 @@ describe("anon holds no privileges on the Data API tables", () => {
   });
 });
 
-// keep_alive() is one of anon's two functions (20261203133427_keep_alive.sql;
-// the other is invite_status, below).
+// keep_alive() is one of anon's three functions (20261203133427_keep_alive.sql;
+// the others are invite_status and cleanup_demos, below).
 // It is the daily Vercel Cron's database touch: the cron is signed out, so
 // it reaches PostgREST as anon. These tests pin both halves of the grant:
 // anon gets exactly `true` and nothing else, and nobody else gets it at all.
@@ -164,5 +164,24 @@ describe("anon can check an invite before signing up", () => {
 
     expect(error).toBeNull();
     expect(data).toEqual([{ state: "unknown", household_full: false, is_member: false }]);
+  });
+});
+
+// cleanup_demos() is anon's third function (20261213140000_demo_households.sql,
+// ADR 0017): the same signed-out cron calls it after keep_alive. It deletes
+// only demos past their expiry and returns nothing. Its behaviour is pinned
+// in demo-households.test.ts; this pins the grant.
+describe("anon can run the demo sweep, and learns nothing from it", () => {
+  test("anon can execute cleanup_demos, and gets no data back", async () => {
+    const { data, error } = await anonClient.rpc("cleanup_demos");
+
+    expect(error).toBeNull();
+    expect(data).toBeNull();
+  });
+
+  test.each(["start_demo", "end_demo"] as const)("anon cannot execute %s", async (fn) => {
+    const { error } = await anonClient.rpc(fn);
+
+    expect(error?.code).toBe(PERMISSION_DENIED);
   });
 });

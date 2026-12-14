@@ -81,6 +81,21 @@ export type Database = {
           },
         ]
       }
+      demo_partner: {
+        Row: {
+          singleton: boolean
+          user_id: string
+        }
+        Insert: {
+          singleton?: boolean
+          user_id: string
+        }
+        Update: {
+          singleton?: boolean
+          user_id?: string
+        }
+        Relationships: []
+      }
       household_members: {
         Row: {
           household_id: string
@@ -113,18 +128,21 @@ export type Database = {
       households: {
         Row: {
           created_at: string
+          demo_expires_at: string | null
           id: string
           name: string | null
           onboarding_completed_at: string | null
         }
         Insert: {
           created_at?: string
+          demo_expires_at?: string | null
           id?: string
           name?: string | null
           onboarding_completed_at?: string | null
         }
         Update: {
           created_at?: string
+          demo_expires_at?: string | null
           id?: string
           name?: string | null
           onboarding_completed_at?: string | null
@@ -290,10 +308,13 @@ export type Database = {
         Returns: undefined
       }
       assert_place_depth: { Args: { p_depth: number }; Returns: undefined }
+      caller_is_anonymous: { Args: never; Returns: boolean }
+      cleanup_demos: { Args: never; Returns: undefined }
       create_household: {
         Args: { p_name?: string }
         Returns: {
           created_at: string
+          demo_expires_at: string | null
           id: string
           name: string | null
           onboarding_completed_at: string | null
@@ -356,6 +377,10 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      delete_demo_household: {
+        Args: { p_household_id: string }
+        Returns: undefined
+      }
       delete_item: {
         Args: { p_item_id: string }
         Returns: {
@@ -376,6 +401,7 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      end_demo: { Args: never; Returns: undefined }
       ensure_location_path: {
         Args: { p_household_id: string; p_names: string[]; p_parent_id: string }
         Returns: string
@@ -509,10 +535,15 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      seed_demo_household: {
+        Args: { p_household_id: string; p_maya: string; p_you: string }
+        Returns: undefined
+      }
       shares_household_with: {
         Args: { target_user_id: string }
         Returns: boolean
       }
+      start_demo: { Args: never; Returns: string }
       stash_item: {
         Args: {
           p_detail?: string
