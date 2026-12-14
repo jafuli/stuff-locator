@@ -3,7 +3,7 @@ import type { Page } from "@playwright/test";
 import { test, expect } from "./turnstile";
 import { tabUntilFocused, signOutViaMenu } from "./utils";
 import { fetchLatestLinkForEmail } from "./mailpit-test-client";
-import { STUFF_PATH } from "@/lib/routes";
+import { ONBOARDING_PATH, STUFF_PATH } from "@/lib/routes";
 
 // Runs against a real local Supabase stack — same stance as sign-in.spec.ts
 // / sign-up.spec.ts: there's no way to fake Supabase Auth's
@@ -24,7 +24,7 @@ async function signUpFreshAccount(page: Page, password: string): Promise<string>
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Create account" }).click();
-  await page.waitForURL(STUFF_PATH);
+  await page.waitForURL(ONBOARDING_PATH);
   await signOutViaMenu(page);
   await page.waitForURL("/sign-in");
   return email;

@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useCaptcha } from "@/components/turnstile";
 import { Button } from "@/components/ui/button";
 import { setDemoMarker } from "@/lib/demo-marker-cookie";
-import { STUFF_PATH } from "@/lib/routes";
+import { ONBOARDING_PATH } from "@/lib/routes";
 import { createClient } from "@/server/db/client";
 
 export interface DemoStartProps {
@@ -76,7 +76,9 @@ export function DemoStart({ resume }: DemoStartProps) {
     }
 
     setDemoMarker();
-    router.replace(STUFF_PATH);
+    // A fresh demo always starts on the guided onboarding; going there
+    // directly skips the Stuff screen's redirect.
+    router.replace(ONBOARDING_PATH);
     router.refresh();
   }, [captcha, router]);
 

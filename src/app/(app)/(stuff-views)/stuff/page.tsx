@@ -1,13 +1,13 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { GuidedOnboarding } from "@/components/guided-onboarding";
 import { HouseholdSetupRetry } from "@/components/household-setup-retry";
 import { StuffSearchResults } from "@/components/stuff-search-results";
 import { CountLine } from "@/components/count-line";
 import { RegisterStuffView } from "@/components/stuff-views-shell";
 import { buttonClassName } from "@/components/ui/button";
 import { ITEM_LIMIT, THINGS } from "@/lib/limits";
-import { DEMO_PATH } from "@/lib/routes";
+import { shouldShowOnboarding } from "@/lib/onboarding";
+import { DEMO_PATH, ONBOARDING_PATH } from "@/lib/routes";
 import { createClient } from "@/server/db/server";
 import { loadStuffEntries } from "@/server/services/stuff-entries";
 
@@ -73,7 +73,7 @@ export default async function Page() {
     );
   }
 
-  const [{ entries, locations }, householdResult] = await Promise.all([
+  const [{ entries }, householdResult] = await Promise.all([
     loadStuffEntries(supabase, membership.household_id),
     // Whether Guided onboarding has already run its course for this
     // household — see guided-onboarding.tsx's own doc comment for why
@@ -89,28 +89,24 @@ export default async function Page() {
     throw new Error(householdResult.error.message);
   }
 
-  // Guided onboarding replaces the plain empty state, not the whole page,
-  // for a household that hasn't already run the sequence to completion
-  // (households.onboarding_completed_at) AND is either empty or a demo.
-  // A demo is seeded before the reviewer arrives (ADR 0017), so it has items
-  // and still gets the wizard, over the seeded places. The zero-items check
-  // stays for everyone else: households created before the column existed
-  // have items and a NULL, and must not suddenly see onboarding.
-  // In onboarding mode the shared header asks its own question and drops
-  // search, Stash and the chips: Stash is a second, unguided way into the
-  // same flow, and a tap on it silently abandons the sequence.
-  const isDemo = householdResult.data.demo_expires_at !== null;
-  const showOnboarding = householdResult.data.onboarding_completed_at === null && (entries.length === 0 || isDemo);
+  // A household that should see the guided onboarding gets it on its own
+  // route, ONBOARDING_PATH, whose layout has no floating nav (ADR 0013, ADR
+  // 0017). shouldShowOnboarding decides for both pages.
+  if (
+    shouldShowOnboarding({
+      onboardingCompletedAt: householdResult.data.onboarding_completed_at,
+      isDemo: householdResult.data.demo_expires_at !== null,
+      itemCount: entries.length,
+    })
+  ) {
+    redirect(ONBOARDING_PATH);
+  }
 
   return (
     <>
-      <RegisterStuffView mode={showOnboarding ? "onboarding" : "list"} />
-      {showOnboarding ? (
-        <GuidedOnboarding householdId={membership.household_id} locations={locations} isDemo={isDemo} />
-      ) : (
-        <>
-          <CountLine count={entries.length} max={ITEM_LIMIT} noun={THINGS} />
-          {/*
+      <RegisterStuffView mode="list" />
+      <CountLine count={entries.length} max={ITEM_LIMIT} noun={THINGS} />
+      {/*
             StuffSearchResults ranks `entries` against the header's query,
             client-side: substring matches while the embedding model loads (or
             if it never does), a by-meaning ranking once it is ready
@@ -119,16 +115,14 @@ export default async function Page() {
             household has zero items" case (StuffList's own empty state) — a
             "no search matches" query shows a different empty state.
           */}
-          <StuffSearchResults
-            entries={entries}
-            emptyStateAction={
-              <Link href="/items/new" className={buttonClassName("primary")}>
-                Stash your first item
-              </Link>
-            }
-          />
-        </>
-      )}
+      <StuffSearchResults
+        entries={entries}
+        emptyStateAction={
+          <Link href="/items/new" className={buttonClassName("primary")}>
+            Stash your first item
+          </Link>
+        }
+      />
     </>
   );
 }

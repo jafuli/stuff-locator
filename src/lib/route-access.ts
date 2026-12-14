@@ -23,7 +23,7 @@
  * out before the proxy function runs.
  */
 
-import { DEMO_ENDED_PATH, DEMO_PATH, MARKETING_PATH, STUFF_PATH } from "@/lib/routes";
+import { DEMO_ENDED_PATH, DEMO_PATH, MARKETING_PATH, ONBOARDING_PATH, STUFF_PATH } from "@/lib/routes";
 
 /** The auth pages. Also read by safeRedirectPath: never a return target. */
 export const PUBLIC_PATHS = ["/sign-in", "/sign-up", "/forgot-password", "/reset-password"] as const;
@@ -44,6 +44,7 @@ export const PUBLIC_ROUTES = [...PUBLIC_PATHS, MARKETING_PATH, "/join/[code]", D
 /** Pages that need a session. STUFF_PATH is the Stuff screen (ADR 0013, amended 2026-11-17). */
 export const PROTECTED_ROUTES = [
   STUFF_PATH,
+  ONBOARDING_PATH,
   "/browse",
   "/browse/[id]",
   "/items/new",

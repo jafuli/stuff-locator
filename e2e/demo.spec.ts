@@ -5,7 +5,7 @@ import { test, expect } from "./turnstile";
 import { expectNoSeriousAxeViolations } from "./axe";
 import { openHouseholdMenu } from "./utils";
 import type { Database } from "@/lib/database.types";
-import { DEMO_ENDED_PATH, DEMO_PATH, STUFF_PATH } from "@/lib/routes";
+import { DEMO_ENDED_PATH, DEMO_PATH, ONBOARDING_PATH, STUFF_PATH } from "@/lib/routes";
 
 // The demo (ADR 0017, Notion task "Demo account", criterion 13). Each test
 // starts its own demo through the real /demo page: Turnstile (stubbed in
@@ -29,7 +29,7 @@ function serviceClient() {
 
 async function startDemo(page: Page): Promise<void> {
   await page.goto(DEMO_PATH);
-  await page.waitForURL(STUFF_PATH, { timeout: 15_000 });
+  await page.waitForURL(ONBOARDING_PATH, { timeout: 15_000 });
 }
 
 /**
@@ -124,7 +124,7 @@ test("a real account never sees the marker, and on /demo is asked to sign out fi
   await page.getByLabel("Email").fill(`e2e-demo-${randomUUID()}@example.com`);
   await page.getByLabel("Password").fill("correct-horse-battery-1");
   await page.getByRole("button", { name: "Create account" }).click();
-  await page.waitForURL(STUFF_PATH);
+  await page.waitForURL(ONBOARDING_PATH);
 
   await expect(page.getByText("Demo household")).toHaveCount(0);
 
@@ -140,7 +140,7 @@ test("returning to /demo with a live demo goes straight back to it, without a se
   const household = await demoHouseholdOf(userId);
 
   await page.goto(DEMO_PATH);
-  await page.waitForURL(STUFF_PATH);
+  await page.waitForURL(ONBOARDING_PATH);
 
   expect(await demoUserId(page)).toBe(userId);
   expect(await demoHouseholdOf(userId)).toBe(household);
@@ -158,8 +158,7 @@ test("sign-out ends the demo: the ended page, and the household and user are gon
   const household = await demoHouseholdOf(userId);
   expect(household).not.toBeNull();
 
-  // The wizard hides the nav; Skip guided setup is the way out of it.
-  await page.getByRole("button", { name: "Skip guided setup" }).click();
+  // The wizard has no nav; openHouseholdMenu skips the setup first.
   await openHouseholdMenu(page);
   await expect(page.getByText("Signing out ends the demo. Nothing in it is kept.")).toBeVisible();
   await page.getByRole("button", { name: "Sign out" }).click();
@@ -203,7 +202,7 @@ test("a demo deleted from outside (the cron) sends the next page load to the end
   await expect(page.getByRole("heading", { name: "Your demo has ended" })).toBeVisible();
 
   await page.getByRole("link", { name: "Start a new demo" }).click();
-  await page.waitForURL(STUFF_PATH, { timeout: 15_000 });
+  await page.waitForURL(ONBOARDING_PATH, { timeout: 15_000 });
   await expect(page.getByText("Demo household")).toBeVisible();
 });
 
@@ -222,7 +221,7 @@ test("/demo says the demo isn't available, and Try again works once she's back",
   }
 
   await page.getByRole("button", { name: "Try again" }).click();
-  await page.waitForURL(STUFF_PATH, { timeout: 15_000 });
+  await page.waitForURL(ONBOARDING_PATH, { timeout: 15_000 });
 });
 
 test("at 320px the demo's pages don't scroll sideways", async ({ page }) => {
@@ -232,11 +231,10 @@ test("at 320px the demo's pages don't scroll sideways", async ({ page }) => {
 
   await page.goto(DEMO_PATH);
   expect(await overflow()).toBe(0);
-  await page.waitForURL(STUFF_PATH, { timeout: 15_000 });
+  await page.waitForURL(ONBOARDING_PATH, { timeout: 15_000 });
   await expect(page.getByText("Demo household")).toBeVisible();
   expect(await overflow()).toBe(0);
 
-  await page.getByRole("button", { name: "Skip guided setup" }).click();
   await openHouseholdMenu(page);
   await expect(page.getByText("Signing out ends the demo. Nothing in it is kept.")).toBeVisible();
   expect(await overflow()).toBe(0);

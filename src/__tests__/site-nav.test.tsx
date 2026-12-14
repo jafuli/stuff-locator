@@ -54,17 +54,3 @@ test("NavClearance reserves room for the floating nav", () => {
   const { container } = render(<NavClearance />);
   expect(container.firstChild).not.toBeNull();
 });
-
-// The guided onboarding hides the nav and its clearance with a CSS rule
-// (globals.css: body:has([data-hides-nav]) [data-site-nav]). jsdom doesn't
-// apply it, so this pins the hook on each side; e2e checks the hiding itself.
-test("the nav and its clearance both carry the marker the onboarding's CSS rule hides", () => {
-  usePathname.mockReturnValue(STUFF_PATH);
-  const { container } = render(
-    <>
-      <SiteNav />
-      <NavClearance />
-    </>,
-  );
-  expect(container.querySelectorAll("[data-site-nav]")).toHaveLength(2);
-});

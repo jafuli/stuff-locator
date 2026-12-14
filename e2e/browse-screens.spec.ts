@@ -3,7 +3,7 @@ import type { Page } from "@playwright/test";
 import { test, expect } from "./turnstile";
 import { expectNoSeriousAxeViolations } from "./axe";
 import { seedItem, seedLocationChainAllIds, signedInClient } from "./supabase-test-client";
-import { STUFF_PATH } from "@/lib/routes";
+import { ONBOARDING_PATH } from "@/lib/routes";
 
 const TEST_PASSWORD = "correct-horse-battery-1";
 
@@ -14,7 +14,7 @@ async function signUp(page: Page): Promise<string> {
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(TEST_PASSWORD);
   await page.getByRole("button", { name: "Create account" }).click();
-  await page.waitForURL(STUFF_PATH);
+  await page.waitForURL(ONBOARDING_PATH);
   return email;
 }
 

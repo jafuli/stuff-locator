@@ -80,6 +80,27 @@ it would hide the backend, which is what the portfolio is meant to show.
   it would be a second, client-triggered step that could fail and leave a
   half-built demo.
 
+- **The wizard has its own route, with no floating nav** (for every
+  household, not only demos). It's the one way forward and has its own
+  "Skip guided setup", so the tabs and the household button would be a
+  second, unguided exit. It lives at `ONBOARDING_PATH` (`/stuff/setup`), in
+  the `(onboarding)` route group, whose layout has the demo marker but no
+  nav. Following ADR 0013, the layout tree decides the frame.
+  `shouldShowOnboarding` (`src/lib/onboarding.ts`) decides: `/stuff`
+  redirects to the wizard while it's true, and the wizard redirects back
+  once it isn't. Finish and Skip return to `/stuff`; `/demo` goes straight
+  to the wizard.
+  - *Rejected: hiding the nav from React state* set by the wizard. The
+    server rendered the nav, it painted, then vanished on hydration, taking
+    an open household sheet with it (CI caught this).
+  - *Rejected: a CSS `:has()` rule* keyed on a marker in the wizard. It
+    worked from the first paint, but it is the pattern ADR 0013 removed: a
+    page hiding a component it doesn't own, a second frame mechanism, and a
+    nav that still mounts invisibly.
+  - *Cost:* one server redirect the first time an empty household opens
+    `/stuff` (sign-up still lands on `/stuff`, the shared default), and no
+    sign-out during the wizard; Skip is the way out of it.
+
 - **A demo lasts 24 hours from creation, and is deleted twice over.**
   Sign-out calls `end_demo()`, which deletes the household and the
   anonymous user at once. Most reviewers just close the tab, so the daily

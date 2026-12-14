@@ -3,7 +3,7 @@ import type { Page } from "@playwright/test";
 import { test, expect } from "./turnstile";
 import { addSeededPartnerFor } from "./supabase-test-client";
 import { skipGuidedSetup, tabUntilFocused } from "./utils";
-import { STUFF_PATH } from "@/lib/routes";
+import { ONBOARDING_PATH } from "@/lib/routes";
 
 // Invite-partner UI (/settings/invite) needs a real signed-in session — it
 // redirects an unauthenticated visitor to /sign-in (src/app/(app)/settings/invite/
@@ -26,7 +26,7 @@ async function signUpFreshAccount(page: Page): Promise<string> {
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(TEST_PASSWORD);
   await page.getByRole("button", { name: "Create account" }).click();
-  await page.waitForURL(STUFF_PATH);
+  await page.waitForURL(ONBOARDING_PATH);
   return email;
 }
 

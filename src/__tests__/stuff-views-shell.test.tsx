@@ -4,7 +4,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { RegisterStuffView, StuffViewsShell, useStuffViews } from "@/components/stuff-views-shell";
 import { STUFF_PATH } from "@/lib/routes";
-import { ONBOARDING_HEADING, STUFF_HEADING } from "@/lib/stuff-heading";
+import { STUFF_HEADING } from "@/lib/stuff-heading";
 
 const nav = vi.hoisted(() => ({ pathname: "/stuff", pendingHref: null as string | null }));
 vi.mock("next/navigation", () => ({ usePathname: () => nav.pathname }));
@@ -79,19 +79,6 @@ test("until the page below has its data, the search field is disabled", () => {
     </StuffViewsShell>,
   );
   expect(screen.getByRole<HTMLInputElement>("searchbox", { name: "Search your stuff" }).disabled).toBe(false);
-});
-
-test("onboarding asks its own question and drops search, Stash and the chips", () => {
-  render(
-    <StuffViewsShell>
-      <RegisterStuffView mode="onboarding" />
-    </StuffViewsShell>,
-  );
-
-  expect(screen.getByRole("heading", { level: 1, name: ONBOARDING_HEADING })).toBeDefined();
-  expect(screen.queryByRole("searchbox")).toBeNull();
-  expect(screen.queryByRole("link", { name: "Stash" })).toBeNull();
-  expect(screen.queryByRole("navigation", { name: "Stuff view" })).toBeNull();
 });
 
 test("a tapped chip waiting on the server selects itself and shows the list skeleton at once, with search disabled", () => {

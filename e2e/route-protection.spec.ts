@@ -3,7 +3,7 @@ import type { Page } from "@playwright/test";
 import { test, expect } from "./turnstile";
 import { seedItem, seedLocationChain } from "./supabase-test-client";
 import { signOutViaMenu } from "./utils";
-import { MARKETING_PATH, STUFF_PATH } from "@/lib/routes";
+import { MARKETING_PATH, ONBOARDING_PATH, STUFF_PATH } from "@/lib/routes";
 
 // Runs against a real local Supabase stack — see sign-up.spec.ts's header
 // comment. Proves the gate in src/proxy.ts both ways: every route the
@@ -18,7 +18,7 @@ async function signUpFreshAccount(page: Page): Promise<string> {
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(TEST_PASSWORD);
   await page.getByRole("button", { name: "Create account" }).click();
-  await page.waitForURL(STUFF_PATH);
+  await page.waitForURL(ONBOARDING_PATH);
   return email;
 }
 

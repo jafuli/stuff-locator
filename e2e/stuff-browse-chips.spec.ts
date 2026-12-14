@@ -3,7 +3,7 @@ import { test, expect, type Page } from "./fixtures";
 import { expectNoSeriousAxeViolations } from "./axe";
 import { seedItem, seedLocationChain } from "./supabase-test-client";
 import { tabUntilFocused } from "./utils";
-import { STUFF_PATH } from "@/lib/routes";
+import { ONBOARDING_PATH, STUFF_PATH } from "@/lib/routes";
 
 // The All / By place chips are the way into Browse (wireframes 02 / C1). The
 // household count that used to be "All (n)" is a quiet line above the list
@@ -17,7 +17,7 @@ async function signUpFreshAccount(page: Page): Promise<string> {
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(TEST_PASSWORD);
   await page.getByRole("button", { name: "Create account" }).click();
-  await page.waitForURL(STUFF_PATH);
+  await page.waitForURL(ONBOARDING_PATH);
   return email;
 }
 

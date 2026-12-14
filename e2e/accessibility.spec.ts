@@ -9,7 +9,7 @@ import {
   signedInClient,
 } from "./supabase-test-client";
 import { expectNoSeriousAxeViolations } from "./axe";
-import { DEMO_ENDED_PATH, MARKETING_PATH, STUFF_PATH } from "@/lib/routes";
+import { DEMO_ENDED_PATH, MARKETING_PATH, ONBOARDING_PATH, STUFF_PATH } from "@/lib/routes";
 
 const TEST_PASSWORD = "correct-horse-battery-1";
 
@@ -20,7 +20,7 @@ async function signUpFreshAccount(page: Page): Promise<string> {
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(TEST_PASSWORD);
   await page.getByRole("button", { name: "Create account" }).click();
-  await page.waitForURL(STUFF_PATH);
+  await page.waitForURL(ONBOARDING_PATH);
   return email;
 }
 

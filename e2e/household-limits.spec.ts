@@ -3,7 +3,7 @@ import type { Page } from "@playwright/test";
 import { test, expect } from "./turnstile";
 import { expectNoSeriousAxeViolations } from "./axe";
 import { seedItems, seedLocationChainAllIds, seedTopLevelPlaces, signedInClient } from "./supabase-test-client";
-import { STUFF_PATH } from "@/lib/routes";
+import { ONBOARDING_PATH, STUFF_PATH } from "@/lib/routes";
 
 // The UI at the household limits (ADR 0015): the count lines, Stash at the
 // item cap, the place-limit and depth-limit notes, Move into…'s greyed
@@ -19,7 +19,7 @@ async function signUpFreshAccount(page: Page): Promise<string> {
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(TEST_PASSWORD);
   await page.getByRole("button", { name: "Create account" }).click();
-  await page.waitForURL(STUFF_PATH);
+  await page.waitForURL(ONBOARDING_PATH);
   return email;
 }
 

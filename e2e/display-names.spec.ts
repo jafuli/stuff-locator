@@ -3,7 +3,7 @@ import type { Page } from "@playwright/test";
 import { test, expect } from "./turnstile";
 import { seedLocationChain, signedInClient } from "./supabase-test-client";
 import { skipGuidedSetup } from "./utils";
-import { STUFF_PATH } from "@/lib/routes";
+import { ONBOARDING_PATH, STUFF_PATH } from "@/lib/routes";
 
 // Display names (Notion: "Display names: let people set their own name"):
 // sign-up asks for "Your name", the new household is named after it, and
@@ -19,7 +19,7 @@ async function signUp(page: Page, name: string): Promise<string> {
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(TEST_PASSWORD);
   await page.getByRole("button", { name: "Create account" }).click();
-  await page.waitForURL(STUFF_PATH);
+  await page.waitForURL(ONBOARDING_PATH);
   await skipGuidedSetup(page);
   return email;
 }

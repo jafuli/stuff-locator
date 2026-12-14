@@ -3,7 +3,7 @@ import type { Page } from "@playwright/test";
 import { test, expect } from "./turnstile";
 import { expectNoSeriousAxeViolations } from "./axe";
 import { openHouseholdMenu, skipGuidedSetup, tabUntilFocused } from "./utils";
-import { STUFF_PATH } from "@/lib/routes";
+import { ONBOARDING_PATH } from "@/lib/routes";
 
 const TEST_PASSWORD = "correct-horse-battery-1";
 
@@ -14,7 +14,7 @@ async function signUpFreshAccount(page: Page): Promise<void> {
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(TEST_PASSWORD);
   await page.getByRole("button", { name: "Create account" }).click();
-  await page.waitForURL(STUFF_PATH);
+  await page.waitForURL(ONBOARDING_PATH);
   // Hydrated before any keyboard driving: Tab presses during hydration can
   // land on a page that's about to re-render.
   await page.waitForLoadState("networkidle");

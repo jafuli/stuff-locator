@@ -49,8 +49,21 @@ export async function tabUntilHrefFocused(page: Page, href: string, max = 25): P
   return false;
 }
 
-/** Opens the household sheet (the primary home of Invite partner / Settings / Sign out). */
+/**
+ * Opens the household sheet (the primary home of Invite partner / Settings /
+ * Sign out). On the guided onboarding there is no nav to open it from (its
+ * route's layout has none), so a spec that gets here mid-wizard skips the
+ * setup first, as a person would.
+ */
 export async function openHouseholdMenu(page: Page): Promise<void> {
+  const menu = page.getByRole("button", { name: "Household menu" });
+  const skip = page.getByRole("button", { name: "Skip guided setup" });
+  // Whichever the page settles on: the URL can lag a server redirect that
+  // lands after a loading state has streamed.
+  await menu.or(skip).first().waitFor();
+  if (await skip.isVisible()) {
+    await skipGuidedSetup(page);
+  }
   await page.getByRole("button", { name: "Household menu" }).click();
   await page.getByRole("dialog").waitFor();
 }

@@ -4,7 +4,7 @@ import { test, expect } from "./turnstile";
 import { PRIVATE_CACHE_NAMES } from "../src/lib/offline/cache-policy";
 import { seedItem, seedLocationChain } from "./supabase-test-client";
 import { signOutViaMenu } from "./utils";
-import { STUFF_PATH } from "@/lib/routes";
+import { ONBOARDING_PATH, STUFF_PATH } from "@/lib/routes";
 
 // Selects root layout.tsx's own scroll container by its class
 // (`flex-1 overflow-y-auto`, the only element in the app with that class —
@@ -57,7 +57,7 @@ async function signUpWithItem(page: Page): Promise<{ itemId: string; itemName: s
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(TEST_PASSWORD);
   await page.getByRole("button", { name: "Create account" }).click();
-  await page.waitForURL(STUFF_PATH);
+  await page.waitForURL(ONBOARDING_PATH);
 
   // A name no other page or test could contain, so finding it in a cached
   // body can only mean this household's data.

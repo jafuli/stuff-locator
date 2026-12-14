@@ -16,7 +16,7 @@ vi.mock("@/server/db/client", () => ({
 
 import { DEMO_UNAVAILABLE_MESSAGE, DemoStart } from "@/components/demo-start";
 import { DEMO_MARKER_COOKIE } from "@/lib/demo";
-import { STUFF_PATH } from "@/lib/routes";
+import { ONBOARDING_PATH } from "@/lib/routes";
 
 const ANONYMOUS_SESSION = { data: { session: { user: { is_anonymous: true } } } };
 
@@ -42,7 +42,7 @@ test("with no session: Turnstile, then an anonymous sign-in with its token, then
   render(<DemoStart resume={false} />);
 
   await waitFor(() => {
-    expect(replace).toHaveBeenCalledWith(STUFF_PATH);
+    expect(replace).toHaveBeenCalledWith(ONBOARDING_PATH);
   });
   expect(signInAnonymously).toHaveBeenCalledWith({
     options: { captchaToken: "test-captcha-token", data: { display_name: "Guest" } },
@@ -59,7 +59,7 @@ test("resuming an anonymous session only retries start_demo: no second user", as
   render(<DemoStart resume />);
 
   await waitFor(() => {
-    expect(replace).toHaveBeenCalledWith(STUFF_PATH);
+    expect(replace).toHaveBeenCalledWith(ONBOARDING_PATH);
   });
   expect(signInAnonymously).not.toHaveBeenCalled();
 });
@@ -81,7 +81,7 @@ test("a failed start says the demo isn't available; Try again reuses the session
   await user.click(screen.getByRole("button", { name: "Try again" }));
 
   await waitFor(() => {
-    expect(replace).toHaveBeenCalledWith(STUFF_PATH);
+    expect(replace).toHaveBeenCalledWith(ONBOARDING_PATH);
   });
   expect(signInAnonymously).toHaveBeenCalledTimes(1);
   expect(rpc).toHaveBeenCalledTimes(2);

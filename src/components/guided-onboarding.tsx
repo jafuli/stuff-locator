@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import type { Location } from "@/lib/fixtures/types";
 import { createClient } from "@/server/db/client";
 import { textLinkClassName } from "@/components/ui/text-link";
-import { inviteFromOnboardingHref } from "@/lib/routes";
+import { inviteFromOnboardingHref, STUFF_PATH } from "@/lib/routes";
 import { DEMO_PARTNER_NAME } from "@/lib/demo";
 
 export interface GuidedOnboardingProps {
@@ -175,10 +175,10 @@ export function GuidedOnboarding({ householdId, locations, isDemo = false }: Gui
       router.push(inviteFromOnboardingHref());
       return;
     }
-    // Home is a Server Component — router.refresh() re-runs its data reads
-    // (onboarding_completed_at now set, items possibly updated too) so it
-    // renders the real, un-onboarded view next.
-    router.refresh();
+    // Back to the Stuff screen, which now renders the real list (its reads
+    // see onboarding_completed_at set). replace, not push: Back shouldn't
+    // return to a wizard that would only redirect away again.
+    router.replace(STUFF_PATH);
   }
 
   async function refreshLocations() {
@@ -217,8 +217,7 @@ export function GuidedOnboarding({ householdId, locations, isDemo = false }: Gui
   const isInviteStep = step === ITEM_STEPS.length;
 
   return (
-    // data-hides-nav: the floating nav is hidden while this is on the page (globals.css).
-    <div data-hides-nav="" className="flex flex-col gap-3 rounded-panel border border-hairline bg-surface p-4">
+    <div className="flex flex-col gap-3 rounded-panel border border-hairline bg-surface p-4">
       <div className="flex items-center justify-between gap-2">
         <p aria-live="polite" className="text-section-label text-muted">
           Step {step + 1} of {TOTAL_STEPS}

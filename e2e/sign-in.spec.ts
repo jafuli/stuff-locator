@@ -1,9 +1,10 @@
 import { randomUUID } from "node:crypto";
 import type { Page } from "@playwright/test";
 import { test, expect } from "./turnstile";
+import { ONBOARDING_HEADING } from "@/lib/stuff-heading";
 import { countHouseholdsForUser } from "./supabase-test-client";
 import { signOutViaMenu, skipGuidedSetup } from "./utils";
-import { STUFF_PATH } from "@/lib/routes";
+import { ONBOARDING_PATH, STUFF_PATH } from "@/lib/routes";
 
 // Runs against a real local Supabase stack — see sign-up.spec.ts's header
 // comment. Each test creates its own fresh account through the real
@@ -18,7 +19,7 @@ async function signUpFreshAccount(page: Page): Promise<string> {
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(TEST_PASSWORD);
   await page.getByRole("button", { name: "Create account" }).click();
-  await page.waitForURL(STUFF_PATH);
+  await page.waitForURL(ONBOARDING_PATH);
   return email;
 }
 
@@ -34,7 +35,8 @@ test("sign-up, sign-out, and sign-in with the same credentials round-trip back t
   });
 
   const email = await signUpFreshAccount(page);
-  await expect(page.getByRole("heading", { level: 1, name: "What are you looking for?" })).toBeVisible();
+  // A new household opens on the guided onboarding (ONBOARDING_PATH).
+  await expect(page.getByRole("heading", { level: 1, name: ONBOARDING_HEADING })).toBeVisible();
   // A new household opens on the guided onboarding, which hides the nav.
   await skipGuidedSetup(page);
 

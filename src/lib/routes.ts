@@ -22,6 +22,16 @@
 export const STUFF_PATH = "/stuff";
 
 /**
+ * The guided onboarding (wizard), on its own route so it has no floating
+ * nav: the layout tree decides the frame (ADR 0013), and this route lives in
+ * the (onboarding) group, whose layout has none. STUFF_PATH redirects here
+ * while a household should see the wizard; Finish and Skip return there.
+ * Its folder is src/app/(onboarding)/stuff/setup/, so renaming STUFF_PATH
+ * means renaming that folder too.
+ */
+export const ONBOARDING_PATH = `${STUFF_PATH}/setup`;
+
+/**
  * The site root, which is the marketing home (src/app/(public)/page.tsx).
  * A signed-in visitor asking for it is redirected to STUFF_PATH by the proxy.
  */
