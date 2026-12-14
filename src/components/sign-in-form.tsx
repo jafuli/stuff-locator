@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/ui/form-field";
 import { useFieldErrors } from "@/components/use-field-errors";
 import { HouseholdBootstrapNotice } from "@/components/household-bootstrap-notice";
-import { CAPTCHA_FAILED_MESSAGE, useCaptcha } from "@/components/turnstile";
+import { CAPTCHA_FAILED_MESSAGE, CAPTCHA_INTERACTION_MESSAGE, useCaptcha } from "@/components/turnstile";
 import { BOOTSTRAP_NOTICE_AUTO_CONTINUE_MS, triggerHouseholdBootstrap } from "@/lib/household-bootstrap-client";
 import { validateEmail, validateSignInPassword } from "@/lib/auth-validation";
 import { redeemInviteAndGetHouseholdName, type RedeemInviteResult } from "@/lib/redeem-invite-client";
@@ -70,7 +70,12 @@ export function SignInForm({ invite, next = DEFAULT_REDIRECT_PATH }: SignInFormP
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showBootstrapNotice, setShowBootstrapNotice] = useState(false);
   const autoContinueTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const captcha = useCaptcha();
+  const captcha = useCaptcha({
+    // Ticking the box answers CAPTCHA_INTERACTION_MESSAGE, so it goes then.
+    onToken: () => {
+      setSubmitError((current) => (current === CAPTCHA_INTERACTION_MESSAGE ? null : current));
+    },
+  });
 
   useEffect(() => {
     return () => {
@@ -97,6 +102,13 @@ export function SignInForm({ invite, next = DEFAULT_REDIRECT_PATH }: SignInFormP
       password: validateSignInPassword(password),
     });
     if (hasErrors) {
+      return;
+    }
+
+    // The bot check is showing its box and waiting for the visitor: say so
+    // now rather than spin until they find it (docs/ux-rules.md rule 19).
+    if (captcha.needsInteraction()) {
+      setSubmitError(CAPTCHA_INTERACTION_MESSAGE);
       return;
     }
 

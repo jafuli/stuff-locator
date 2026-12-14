@@ -5,7 +5,7 @@ import { useState, type SubmitEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/ui/form-field";
 import { useFieldErrors } from "@/components/use-field-errors";
-import { CAPTCHA_FAILED_MESSAGE, useCaptcha } from "@/components/turnstile";
+import { CAPTCHA_FAILED_MESSAGE, CAPTCHA_INTERACTION_MESSAGE, useCaptcha } from "@/components/turnstile";
 import { validateEmail } from "@/lib/auth-validation";
 import { createClient } from "@/server/db/client";
 import { textLinkClassName } from "@/components/ui/text-link";
@@ -36,12 +36,24 @@ export function ForgotPasswordForm() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
-  const captcha = useCaptcha();
+  const captcha = useCaptcha({
+    // Ticking the box answers CAPTCHA_INTERACTION_MESSAGE, so it goes then.
+    onToken: () => {
+      setSubmitError((current) => (current === CAPTCHA_INTERACTION_MESSAGE ? null : current));
+    },
+  });
 
   async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
 
     if (report({ email: validateEmail(email) })) {
+      return;
+    }
+
+    // The bot check is showing its box and waiting for the visitor: say so
+    // now rather than spin until they find it (docs/ux-rules.md rule 19).
+    if (captcha.needsInteraction()) {
+      setSubmitError(CAPTCHA_INTERACTION_MESSAGE);
       return;
     }
 

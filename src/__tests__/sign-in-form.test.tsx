@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 const { push, refresh } = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn() }));
@@ -21,6 +21,7 @@ vi.mock("@/server/db/client", () => ({
 // Static import is safe here for the same reason as site-nav.test.tsx: the
 // vi.mock calls above are hoisted above imports.
 import { SignInForm } from "@/components/sign-in-form";
+import { CAPTCHA_INTERACTION_MESSAGE } from "@/components/turnstile";
 import { STUFF_PATH } from "@/lib/routes";
 
 const fetchMock = vi.fn();
@@ -251,4 +252,46 @@ test("a failed submit focuses the first invalid field; typing in a field clears 
 
   await user.type(screen.getByLabelText("Password"), "a");
   expect(screen.queryByText("Enter your password.")).toBeNull();
+});
+
+// docs/ux-rules.md rule 19: while the bot check shows its box and waits for
+// the visitor, a submit says so at once rather than spinning until they
+// find it; ticking the box clears the message.
+test("submitting before the bot-check box is ticked says so at once, without spinning or signing in", async () => {
+  const passing = window.turnstile;
+  let pass: (token: string) => void = () => undefined;
+  window.turnstile = {
+    render: (_container, options) => {
+      queueMicrotask(() => {
+        options["before-interactive-callback"]();
+      });
+      pass = (token) => {
+        options["after-interactive-callback"]();
+        options.callback(token);
+      };
+      return "1";
+    },
+    reset: vi.fn(),
+    remove: vi.fn(),
+  };
+  try {
+    const user = userEvent.setup();
+    render(<SignInForm />);
+    await user.type(screen.getByLabelText("Email"), "person@example.com");
+    await user.type(screen.getByLabelText("Password"), "a-password");
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
+
+    expect((await screen.findByRole("alert")).textContent).toBe(CAPTCHA_INTERACTION_MESSAGE);
+    expect(screen.getByRole("button", { name: "Sign in" }).hasAttribute("disabled")).toBe(false);
+    expect(signInWithPassword).not.toHaveBeenCalled();
+
+    act(() => {
+      pass("ticked-token");
+    });
+    await waitFor(() => {
+      expect(screen.queryByRole("alert")).toBeNull();
+    });
+  } finally {
+    window.turnstile = passing;
+  }
 });
