@@ -29,6 +29,11 @@ import { afterAll, describe, expect, test } from "vitest";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
 
+// Supabase Auth requires a CAPTCHA token on password sign-in (ADR 0017).
+// Locally and in CI it checks Cloudflare's always-pass test secret, which
+// accepts this dummy token.
+const CAPTCHA_TOKEN = "XXXX.DUMMY.TOKEN.XXXX";
+
 function requireEnv(name: string): string {
   const value = process.env[name];
   if (!value) {
@@ -99,7 +104,9 @@ function clientFor(accessToken: string): SupabaseClient<Database> {
 
 async function signInAnonymously(): Promise<Session> {
   const client = createClient<Database>(SUPABASE_URL, ANON_KEY);
-  const { data, error } = await client.auth.signInAnonymously({ options: { data: { display_name: "Guest" } } });
+  const { data, error } = await client.auth.signInAnonymously({
+    options: { data: { display_name: "Guest" }, captchaToken: CAPTCHA_TOKEN },
+  });
   if (error || !data.session || !data.user) {
     throw new Error(`failed to sign in anonymously: ${error?.message ?? "no session"}`);
   }
@@ -118,7 +125,11 @@ async function signUpReal(label: string): Promise<Session> {
     throw new Error(`failed to create test user "${label}": ${createError.message}`);
   }
   const client = createClient<Database>(SUPABASE_URL, ANON_KEY);
-  const { data, error } = await client.auth.signInWithPassword({ email, password });
+  const { data, error } = await client.auth.signInWithPassword({
+    email,
+    password,
+    options: { captchaToken: CAPTCHA_TOKEN },
+  });
   if (error) {
     throw new Error(`failed to sign in as ${email}: ${error.message}`);
   }

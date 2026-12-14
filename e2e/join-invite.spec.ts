@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
-import { test, expect, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { test, expect } from "./turnstile";
 import { expectNoSeriousAxeViolations } from "./axe";
 import {
   addSeededPartner,
@@ -10,7 +11,7 @@ import {
   signedInClient,
 } from "./supabase-test-client";
 import { signOutViaMenu } from "./utils";
-import { STUFF_PATH } from "@/lib/routes";
+import { ONBOARDING_PATH, STUFF_PATH } from "@/lib/routes";
 
 // Redeem-invite landing (/join/[code]) — the other half of Invite-partner
 // UI's `${origin}/join/${code}` link. Every test seeds a real inviter
@@ -33,7 +34,7 @@ async function signUpFreshAccount(page: Page): Promise<string> {
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(TEST_PASSWORD);
   await page.getByRole("button", { name: "Create account" }).click();
-  await page.waitForURL(STUFF_PATH);
+  await page.waitForURL(ONBOARDING_PATH);
   return email;
 }
 
@@ -206,7 +207,7 @@ test("the race: someone joins between opening the link and submitting; same mess
 
   // Choosing to start one is what makes it, and onboarding starts there.
   await page.getByRole("button", { name: "Start your own household" }).click();
-  await page.waitForURL(STUFF_PATH);
+  await page.waitForURL(ONBOARDING_PATH);
   await expect(page.getByRole("heading", { name: "Stash something filed away" })).toBeVisible();
   const households = await householdIdsForUser(email, TEST_PASSWORD);
   expect(households).toHaveLength(1);

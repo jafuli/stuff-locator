@@ -7,7 +7,8 @@ import { Button } from "@/components/ui/button";
 import type { Location } from "@/lib/fixtures/types";
 import { createClient } from "@/server/db/client";
 import { textLinkClassName } from "@/components/ui/text-link";
-import { inviteFromOnboardingHref } from "@/lib/routes";
+import { inviteFromOnboardingHref, STUFF_PATH } from "@/lib/routes";
+import { DEMO_PARTNER_NAME } from "@/lib/demo";
 
 export interface GuidedOnboardingProps {
   householdId: string;
@@ -17,6 +18,11 @@ export interface GuidedOnboardingProps {
    * autocomplete offers them instead of proposing a duplicate.
    */
   locations: readonly Location[];
+  /**
+   * A demo household (ADR 0017): the partner is already in, so the closing
+   * step explains that instead of offering an invite. Nothing else changes.
+   */
+  isDemo?: boolean;
 }
 
 interface ItemStep {
@@ -99,7 +105,7 @@ const SKIP_STEP_CLASSES = textLinkClassName({ muted: true, className: "-ml-2 px-
  * re-reads the household's places, so the next step offers (and matches
  * against) what the earlier steps created instead of proposing a duplicate.
  */
-export function GuidedOnboarding({ householdId, locations }: GuidedOnboardingProps) {
+export function GuidedOnboarding({ householdId, locations, isDemo = false }: GuidedOnboardingProps) {
   const router = useRouter();
   const [step, setStep] = useState(0);
   const [stashedThisStep, setStashedThisStep] = useState(false);
@@ -169,10 +175,10 @@ export function GuidedOnboarding({ householdId, locations }: GuidedOnboardingPro
       router.push(inviteFromOnboardingHref());
       return;
     }
-    // Home is a Server Component — router.refresh() re-runs its data reads
-    // (onboarding_completed_at now set, items possibly updated too) so it
-    // renders the real, un-onboarded view next.
-    router.refresh();
+    // Back to the Stuff screen, which now renders the real list (its reads
+    // see onboarding_completed_at set). replace, not push: Back shouldn't
+    // return to a wizard that would only redirect away again.
+    router.replace(STUFF_PATH);
   }
 
   async function refreshLocations() {
@@ -227,7 +233,24 @@ export function GuidedOnboarding({ householdId, locations }: GuidedOnboardingPro
         </p>
       ) : null}
 
-      {isInviteStep ? (
+      {isInviteStep && isDemo ? (
+        <>
+          <div>
+            <h2 ref={headingRef} tabIndex={-1} className="text-title text-ink outline-none">
+              {DEMO_PARTNER_NAME}&apos;s already in
+            </h2>
+            <p className="text-meta text-muted">
+              In your own household, this is where you&apos;d invite your partner. Here {DEMO_PARTNER_NAME} is already
+              in, and everything else is a sample household made for this demo.
+            </p>
+          </div>
+          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+            <Button type="button" variant="primary" isLoading={isFinishing} onClick={() => void finish("home")}>
+              {isFinishing ? "Finishing…" : "Finish"}
+            </Button>
+          </div>
+        </>
+      ) : isInviteStep ? (
         <>
           <div>
             <h2 ref={headingRef} tabIndex={-1} className="text-title text-ink outline-none">

@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { test, expect, type ModelRoutes, type Page } from "./fixtures";
 import { seedItem, seedLocationChain } from "./supabase-test-client";
-import { STUFF_PATH } from "@/lib/routes";
+import { ONBOARDING_PATH, STUFF_PATH } from "@/lib/routes";
 
 // Find's embedding search, against a production build. How the model reaches
 // the browser (a read-through disk cache vs. blocked) is e2e/fixtures.ts's job.
@@ -14,7 +14,7 @@ async function signUpFreshAccount(page: Page): Promise<string> {
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(TEST_PASSWORD);
   await page.getByRole("button", { name: "Create account" }).click();
-  await page.waitForURL(STUFF_PATH);
+  await page.waitForURL(ONBOARDING_PATH);
   return email;
 }
 

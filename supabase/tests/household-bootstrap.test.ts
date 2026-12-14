@@ -25,6 +25,11 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
 import { ensureHousehold } from "@/server/services/household";
 
+// Supabase Auth requires a CAPTCHA token on password sign-in (ADR 0017).
+// Locally and in CI it checks Cloudflare's always-pass test secret, which
+// accepts this dummy token.
+const CAPTCHA_TOKEN = "XXXX.DUMMY.TOKEN.XXXX";
+
 // Duplicated from create-household-rpc.test.ts / rls-household-isolation.test.ts
 // rather than extracted — see those files' own comments on why, with only
 // a few integration test files, self-containment beats a shared helpers
@@ -58,7 +63,11 @@ function assertNotNull<T>(value: T | null, message: string): T {
 
 async function signInAs(email: string, password: string): Promise<SupabaseClient<Database>> {
   const anonClient = createClient<Database>(SUPABASE_URL, ANON_KEY);
-  const { data, error } = await anonClient.auth.signInWithPassword({ email, password });
+  const { data, error } = await anonClient.auth.signInWithPassword({
+    email,
+    password,
+    options: { captchaToken: CAPTCHA_TOKEN },
+  });
   if (error) {
     throw new Error(`failed to sign in as ${email}: ${error.message}`);
   }

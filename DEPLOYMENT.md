@@ -200,6 +200,7 @@ and every one of them needs a verified domain too.
    | `NEXT_PUBLIC_SUPABASE_URL` | `https://<project-ref>.supabase.co` |
    | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | the **publishable** key (see 1.3) |
    | `CRON_SECRET` | **Production only.** A random string, `openssl rand -hex 32`. See §7. |
+   | `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | Cloudflare Turnstile's **site key** (public). See §8. |
 
    The two Supabase variables are all the pages read (`src/lib/env.ts`
    validates both at start-up). Both are `NEXT_PUBLIC_`, so they are
@@ -341,6 +342,9 @@ to: [docs/post-deploy-checks.md](docs/post-deploy-checks.md).
       entries for household pages (ADR 0014).
 - [ ] The day after deploying, the keep-alive cron's first run shows 200
       in Vercel's logs and `rpc/keep_alive` in Supabase's API logs (§7).
+- [ ] `/demo` in a private window lands on `/stuff` with the wizard over a
+      seeded household and "Demo household" above the heading. Sign out
+      lands on "Your demo has ended" (§8).
 
 ## 6. Supabase Free plan: what matters here
 
@@ -374,6 +378,11 @@ real read on `households` and returns `true`.
   PostgREST as `anon`. `keep_alive()` is SECURITY DEFINER and granted to
   `anon` alone (ADR 0005), and it returns nothing but `true`.
 
+The same run then calls `public.cleanup_demos()` (ADR 0017), which deletes
+demo households past their 24-hour expiry with their anonymous users, and
+anonymous users left without a household for a day. Like `keep_alive()`,
+it is granted to `anon` alone and returns nothing.
+
 **Setting it up:** add `CRON_SECRET` on Vercel (Settings → Environment
 Variables, Production only), then redeploy, because a variable only
 reaches deployments made after it was added. Then run
@@ -395,6 +404,51 @@ reaches deployments made after it was added. Then run
 `curl -i -H "Authorization: Bearer $CRON_SECRET" http://localhost:3000/api/keep-alive`
 (200 `{"ok":true}`; without the header, 401).
 
+## 8. The demo (`/demo`) and Turnstile
+
+ADR 0017. Each `/demo` visit passes Cloudflare Turnstile, signs in
+anonymously and gets a seeded household of its own, deleted on sign-out
+or by the keep-alive cron (§7) a day later. Supabase Auth checks Turnstile
+on **every** sign-up, password sign-in and password reset as well, so the
+keys below are needed even if nobody ever opens `/demo`. Without them,
+nobody can sign in.
+
+1. **Turnstile keys.** Cloudflare dashboard → Turnstile → Add widget, for
+   the production domain (and `*.vercel.app` if previews should work).
+   Widget mode: **Managed**. It gives a **site key** and a **secret key**.
+   - Site key: on Vercel as `NEXT_PUBLIC_TURNSTILE_SITE_KEY` (Production,
+     and Preview if wanted), then redeploy. It's `NEXT_PUBLIC_`, so it's
+     inlined at build time.
+   - Secret key: Supabase → Authentication → Attack Protection → enable
+     CAPTCHA protection, provider **Turnstile**, paste the secret.
+   - Order matters. Deploy the site key first, then turn CAPTCHA on in
+     Supabase. In the other order, sign-in fails for everyone until the
+     redeploy lands.
+   - Never use the test keys from `.env.example` / `supabase/config.toml`
+     in production: they let every request through.
+2. **Enable anonymous sign-ins.** Supabase → Authentication → Sign In /
+   Providers → "Allow anonymous sign-ins". The rate limit for them
+   (Authentication → Rate Limits, 30 per hour per IP by default) is fine.
+3. **Push the migration**: `npx supabase db push` (demo tables and
+   functions, `20261213140000_demo_households.sql`).
+4. **Seed the demo partner once**, from a laptop, with the project's
+   service-role key for this one command only. It never goes on Vercel:
+
+   ```bash
+   SUPABASE_URL=https://<project-ref>.supabase.co \
+   SUPABASE_SERVICE_ROLE_KEY=<service-role key> \
+   npm run seed:demo-partner
+   ```
+
+   It creates "Maya" (`maya@demo.invalid`, no password) through the Auth
+   Admin API and records her in `demo_partner`. It's idempotent, so run it
+   again whenever in doubt. Without her, `/demo` says "The demo isn't
+   available right now."
+5. **Check:** the §5 checklist line for `/demo`. A day later, the cron's
+   run also deletes expired demos: in the SQL editor,
+   `select count(*) from households where demo_expires_at < now();` should
+   be 0 after the run.
+
 ## Still to do
 
 Everything else above was done on 2026-11-17, except §7 (added later).
@@ -402,6 +456,8 @@ These steps are left:
 
 - **Turn on the keep-alive cron** (§7): set `CRON_SECRET` on Vercel,
   `npx supabase db push`, and check the first run.
+- **Set up the demo and Turnstile** (§8): keys, anonymous sign-ins,
+  `npx supabase db push`, `npm run seed:demo-partner`.
 
 - **Configure custom SMTP** (Resend, §2). Until then, password reset only
   reaches members of the Supabase team.

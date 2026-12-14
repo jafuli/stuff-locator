@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
-import { test, expect, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { test, expect } from "./turnstile";
 import {
   seedInviteForNewHousehold,
   seedItem,
@@ -8,7 +9,7 @@ import {
   signedInClient,
 } from "./supabase-test-client";
 import { expectNoSeriousAxeViolations } from "./axe";
-import { MARKETING_PATH, STUFF_PATH } from "@/lib/routes";
+import { DEMO_ENDED_PATH, MARKETING_PATH, ONBOARDING_PATH, STUFF_PATH } from "@/lib/routes";
 
 const TEST_PASSWORD = "correct-horse-battery-1";
 
@@ -19,7 +20,7 @@ async function signUpFreshAccount(page: Page): Promise<string> {
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(TEST_PASSWORD);
   await page.getByRole("button", { name: "Create account" }).click();
-  await page.waitForURL(STUFF_PATH);
+  await page.waitForURL(ONBOARDING_PATH);
   return email;
 }
 
@@ -113,6 +114,10 @@ const ROUTES: { path: string; name: string; setup?: (page: Page) => Promise<void
   { path: "/sign-in", name: "sign in" },
   { path: "/sign-up", name: "sign up" },
   { path: "/forgot-password", name: "forgot password" },
+  // ADR 0017: the demo's ended page. The demo household itself is scanned
+  // in demo.spec.ts, which runs its tests in order (one of them takes the
+  // demo partner away for a moment).
+  { path: DEMO_ENDED_PATH, name: "demo ended" },
 ];
 
 for (const route of ROUTES) {

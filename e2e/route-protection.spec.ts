@@ -1,8 +1,9 @@
 import { randomUUID } from "node:crypto";
-import { test, expect, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { test, expect } from "./turnstile";
 import { seedItem, seedLocationChain } from "./supabase-test-client";
 import { signOutViaMenu } from "./utils";
-import { MARKETING_PATH, STUFF_PATH } from "@/lib/routes";
+import { MARKETING_PATH, ONBOARDING_PATH, STUFF_PATH } from "@/lib/routes";
 
 // Runs against a real local Supabase stack — see sign-up.spec.ts's header
 // comment. Proves the gate in src/proxy.ts both ways: every route the
@@ -17,7 +18,7 @@ async function signUpFreshAccount(page: Page): Promise<string> {
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(TEST_PASSWORD);
   await page.getByRole("button", { name: "Create account" }).click();
-  await page.waitForURL(STUFF_PATH);
+  await page.waitForURL(ONBOARDING_PATH);
   return email;
 }
 
@@ -141,6 +142,9 @@ test("the return-to path survives sign-in, so a shared link lands where it point
   const locationId = await seedLocationChain(email, TEST_PASSWORD, ["Bedroom", "Filing box"]);
   const itemName = `Passport ${randomUUID()}`;
   const itemId = await seedItem(email, TEST_PASSWORD, { name: itemName, locationId });
+  // With an item, the Stuff screen is no longer the guided onboarding,
+  // which hides the nav and the household button.
+  await page.reload();
 
   await signOutViaMenu(page);
   await page.waitForURL("/sign-in");

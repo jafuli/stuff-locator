@@ -25,6 +25,11 @@ function seededName(email: string): string {
 }
 import type { Database } from "@/lib/database.types";
 
+// Supabase Auth requires a CAPTCHA token on password sign-in (ADR 0017).
+// Locally and in CI it checks Cloudflare's always-pass test secret, which
+// accepts this dummy token.
+const CAPTCHA_TOKEN = "XXXX.DUMMY.TOKEN.XXXX";
+
 function requireEnv(name: string): string {
   const value = process.env[name];
   if (!value) {
@@ -76,7 +81,11 @@ async function createHouseholdWith(userIds: readonly string[]): Promise<string> 
 
 async function signInAs(email: string, password: string): Promise<SupabaseClient<Database>> {
   const anonClient = createClient<Database>(SUPABASE_URL, ANON_KEY);
-  const { data, error } = await anonClient.auth.signInWithPassword({ email, password });
+  const { data, error } = await anonClient.auth.signInWithPassword({
+    email,
+    password,
+    options: { captchaToken: CAPTCHA_TOKEN },
+  });
   if (error) {
     throw new Error(`failed to sign in as ${email}: ${error.message}`);
   }

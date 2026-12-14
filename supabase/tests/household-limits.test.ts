@@ -20,6 +20,11 @@ import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
 
+// Supabase Auth requires a CAPTCHA token on password sign-in (ADR 0017).
+// Locally and in CI it checks Cloudflare's always-pass test secret, which
+// accepts this dummy token.
+const CAPTCHA_TOKEN = "XXXX.DUMMY.TOKEN.XXXX";
+
 function requireEnv(name: string): string {
   const value = process.env[name];
   if (!value) {
@@ -79,7 +84,11 @@ async function newMember(label: string): Promise<Member> {
   }
 
   const anonClient = createClient<Database>(SUPABASE_URL, ANON_KEY);
-  const { data: session, error: signInError } = await anonClient.auth.signInWithPassword({ email, password });
+  const { data: session, error: signInError } = await anonClient.auth.signInWithPassword({
+    email,
+    password,
+    options: { captchaToken: CAPTCHA_TOKEN },
+  });
   if (signInError) {
     throw new Error(`failed to sign in as ${email}: ${signInError.message}`);
   }

@@ -7,7 +7,7 @@ const { resetPasswordForEmail } = vi.hoisted(() => ({
     vi.fn<
       (
         email: string,
-        options: { redirectTo: string },
+        options: { redirectTo: string; captchaToken?: string },
       ) => Promise<{ data: object | null; error: { message: string } | null }>
     >(),
 }));
@@ -16,6 +16,7 @@ vi.mock("@/server/db/client", () => ({ createClient: () => ({ auth: { resetPassw
 // Static import is safe here for the same reason as sign-in-form.test.tsx:
 // the vi.mock call above is hoisted above imports.
 import { ForgotPasswordForm } from "@/components/forgot-password-form";
+import { CAPTCHA_FAILED_MESSAGE } from "@/components/turnstile";
 
 afterEach(() => {
   resetPasswordForEmail.mockReset();
@@ -94,4 +95,44 @@ test("the email error clears as soon as the email changes, and a failed submit f
 
   await user.type(screen.getByLabelText("Email"), "a");
   expect(screen.queryByText("Enter your email address.")).toBeNull();
+});
+
+// ADR 0017: Supabase Auth needs a Turnstile token to send a reset email.
+test("the request carries the CAPTCHA token", async () => {
+  resetPasswordForEmail.mockResolvedValue({ data: {}, error: null });
+  const user = userEvent.setup();
+  render(<ForgotPasswordForm />);
+
+  await user.type(screen.getByLabelText("Email"), "person@example.com");
+  await user.click(screen.getByRole("button", { name: "Send reset link" }));
+
+  expect(await screen.findByRole("status")).toBeDefined();
+  expect(resetPasswordForEmail.mock.calls[0]?.[1]).toMatchObject({ captchaToken: "test-captcha-token" });
+});
+
+test("without a CAPTCHA token nothing can be sent, so the form says so instead of confirming", async () => {
+  const passing = window.turnstile;
+  window.turnstile = {
+    render: (_container, options) => {
+      queueMicrotask(() => {
+        options["error-callback"]();
+      });
+      return "1";
+    },
+    reset: vi.fn(),
+    remove: vi.fn(),
+  };
+  try {
+    const user = userEvent.setup();
+    render(<ForgotPasswordForm />);
+
+    await user.type(screen.getByLabelText("Email"), "person@example.com");
+    await user.click(screen.getByRole("button", { name: "Send reset link" }));
+
+    expect((await screen.findByRole("alert")).textContent).toBe(CAPTCHA_FAILED_MESSAGE);
+    expect(resetPasswordForEmail).not.toHaveBeenCalled();
+    expect(screen.queryByRole("status")).toBeNull();
+  } finally {
+    window.turnstile = passing;
+  }
 });

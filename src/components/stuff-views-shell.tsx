@@ -7,16 +7,14 @@ import { StuffListSkeleton } from "@/components/stuff-list-skeleton";
 import { StuffSearchInput } from "@/components/stuff-search-input";
 import { StuffViewChips, type StuffView } from "@/components/stuff-view-chips";
 import { STUFF_PATH } from "@/lib/routes";
-import { ONBOARDING_HEADING, STUFF_HEADING } from "@/lib/stuff-heading";
+import { STUFF_HEADING } from "@/lib/stuff-heading";
 
 /**
  * What the page under the header is showing:
  * - "list": the normal views, with search, Stash and the chips.
- * - "onboarding": GuidedOnboarding, which is the only way forward, so the
- *   header drops search, Stash and the chips and asks its own question.
  * - "setup": the household-setup retry, where there's nothing to search.
  */
-export type StuffViewMode = "list" | "onboarding" | "setup";
+export type StuffViewMode = "list" | "setup";
 
 export interface RegisteredStuffView {
   mode: StuffViewMode;
@@ -100,7 +98,7 @@ export function StuffViewsShell({ children }: { children: ReactNode }) {
   return (
     <StuffViewsContext.Provider value={contextValue}>
       <main className="flex flex-col gap-4 px-gutter pt-6">
-        <h1 className="text-display text-ink">{mode === "onboarding" ? ONBOARDING_HEADING : STUFF_HEADING}</h1>
+        <h1 className="text-display text-ink">{STUFF_HEADING}</h1>
         {mode === "list" ? (
           <>
             <div className="flex items-start gap-3">

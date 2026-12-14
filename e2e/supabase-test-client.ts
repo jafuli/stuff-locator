@@ -2,6 +2,11 @@ import { randomUUID } from "node:crypto";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
 
+// Supabase Auth requires a CAPTCHA token on password sign-in (ADR 0017).
+// Locally and in CI it checks Cloudflare's always-pass test secret, which
+// accepts this dummy token.
+const CAPTCHA_TOKEN = "XXXX.DUMMY.TOKEN.XXXX";
+
 function requireEnv(name: string): string {
   const value = process.env[name];
   if (!value) {
@@ -21,7 +26,11 @@ async function signInForHouseholdId(email: string, password: string): Promise<{ 
   const anonKey = requireEnv("SUPABASE_ANON_KEY");
 
   const anonClient = createClient<Database>(supabaseUrl, anonKey);
-  const { data, error } = await anonClient.auth.signInWithPassword({ email, password });
+  const { data, error } = await anonClient.auth.signInWithPassword({
+    email,
+    password,
+    options: { captchaToken: CAPTCHA_TOKEN },
+  });
   if (error) {
     throw new Error(`failed to sign in as ${email}: ${error.message}`);
   }
@@ -109,7 +118,11 @@ export async function seedLocationChainAllIds(
  */
 export async function signedInClient(email: string, password: string): Promise<SupabaseClient<Database>> {
   const anonClient = createClient<Database>(requireEnv("SUPABASE_URL"), requireEnv("SUPABASE_ANON_KEY"));
-  const { data, error } = await anonClient.auth.signInWithPassword({ email, password });
+  const { data, error } = await anonClient.auth.signInWithPassword({
+    email,
+    password,
+    options: { captchaToken: CAPTCHA_TOKEN },
+  });
   if (error) {
     throw new Error(`failed to sign in as ${email}: ${error.message}`);
   }
@@ -260,7 +273,11 @@ export async function householdIdsForUser(email: string, password: string): Prom
   const anonKey = requireEnv("SUPABASE_ANON_KEY");
 
   const anonClient = createClient<Database>(supabaseUrl, anonKey);
-  const { data, error } = await anonClient.auth.signInWithPassword({ email, password });
+  const { data, error } = await anonClient.auth.signInWithPassword({
+    email,
+    password,
+    options: { captchaToken: CAPTCHA_TOKEN },
+  });
   if (error) {
     throw new Error(`failed to sign in as ${email} for a household check: ${error.message}`);
   }

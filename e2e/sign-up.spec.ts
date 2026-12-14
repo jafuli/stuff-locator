@@ -1,8 +1,10 @@
 import { randomUUID } from "node:crypto";
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./turnstile";
+import { skipGuidedSetup } from "./utils";
+import { ONBOARDING_HEADING } from "@/lib/stuff-heading";
 import { countHouseholdsForUser } from "./supabase-test-client";
 import { tabUntilFocused } from "./utils";
-import { STUFF_PATH } from "@/lib/routes";
+import { ONBOARDING_PATH, STUFF_PATH } from "@/lib/routes";
 
 // Runs against a real local Supabase stack — there's no way to fake
 // Supabase Auth. `npm run supabase:start` must be running first; see the
@@ -46,12 +48,15 @@ test("a fresh sign-up reaches / directly, matching this project's configured aut
   await page.getByLabel("Password").fill(TEST_PASSWORD);
   await page.getByRole("button", { name: "Create account" }).click();
 
-  await page.waitForURL(STUFF_PATH);
-  await expect(page.getByRole("heading", { level: 1, name: "What are you looking for?" })).toBeVisible();
+  await page.waitForURL(ONBOARDING_PATH);
+  // A new household opens on the guided onboarding (ONBOARDING_PATH).
+  await expect(page.getByRole("heading", { level: 1, name: ONBOARDING_HEADING })).toBeVisible();
 
-  // / is an (app) route group page (ADR 0013) and signUp()
-  // actually returned a session, so the nav — tabs and sign-out alike —
-  // is back.
+  // The wizard's route has no nav (its layout has none, ADR 0013 / 0017).
+  // signUp() did return a session, so skipping the setup reaches the Stuff
+  // screen, an (app) page, and the nav — tabs and sign-out alike — is back.
+  await expect(page.getByRole("navigation", { name: "Primary" })).toHaveCount(0);
+  await skipGuidedSetup(page);
   await expect(page.getByRole("navigation", { name: "Primary" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Household menu" })).toBeVisible();
 

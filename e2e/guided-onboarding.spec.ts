@@ -1,7 +1,8 @@
 import { randomUUID } from "node:crypto";
-import { test, expect, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { test, expect } from "./turnstile";
 import { tabUntilFocused } from "./utils";
-import { STUFF_PATH } from "@/lib/routes";
+import { ONBOARDING_PATH, STUFF_PATH } from "@/lib/routes";
 
 // Guided onboarding — shown on Home instead of the plain empty state for a
 // household with zero items that hasn't finished (or skipped) the sequence
@@ -18,7 +19,7 @@ async function signUpFreshAccount(page: Page): Promise<string> {
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(TEST_PASSWORD);
   await page.getByRole("button", { name: "Create account" }).click();
-  await page.waitForURL(STUFF_PATH);
+  await page.waitForURL(ONBOARDING_PATH);
   return email;
 }
 
@@ -345,35 +346,28 @@ test("at 375px, step 4's two buttons are full width, like the item steps' button
   }
 });
 
-for (const height of [667, 740, 812]) {
-  test(`at 375×${String(height)}, the household button doesn't cover 'Skip this step' on first view, even with errors shown`, async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width: 375, height });
-    await signUpFreshAccount(page);
-    await page.goto(STUFF_PATH);
-    await page.waitForLoadState("networkidle");
+// The wizard hides the floating nav, household button included, for every
+// household (ADR 0017), so nothing floats over its buttons at any height.
+// Skipping the setup brings it back.
+test("the floating nav is hidden for the whole wizard and comes back once it's done", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 667 });
+  await signUpFreshAccount(page);
+  await page.goto(STUFF_PATH);
+  await page.waitForLoadState("networkidle");
 
-    // The tallest first view: both errors shown, scrolled to the top.
-    await page.getByRole("button", { name: "Add item" }).click();
-    await expect(page.getByText("Choose a location for this item.")).toBeVisible();
-    await page.evaluate(() => {
-      window.scrollTo(0, 0);
-    });
-
-    const skip = await page.getByRole("button", { name: "Skip this step" }).boundingBox();
-    const household = await page.getByRole("button", { name: "Household menu" }).boundingBox();
-    if (!skip || !household) {
-      throw new Error("Skip this step or the household button isn't rendered");
+  for (const step of [1, 2, 3, 4]) {
+    await expect(page.getByText(`Step ${String(step)} of 4`)).toBeVisible();
+    await expect(page.getByRole("navigation", { name: "Primary" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Household menu" })).toHaveCount(0);
+    if (step < 4) {
+      await page.getByRole("button", { name: "Skip this step" }).click();
     }
-    const overlaps =
-      skip.x < household.x + household.width &&
-      household.x < skip.x + skip.width &&
-      skip.y < household.y + household.height &&
-      household.y < skip.y + skip.height;
-    expect(overlaps).toBe(false);
-  });
-}
+  }
+
+  await page.getByRole("button", { name: "Finish without inviting" }).click();
+  await expect(page.getByRole("navigation", { name: "Primary" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Household menu" })).toBeVisible();
+});
 
 test("after 'Invite your partner', the invite screen offers 'Go to my stuff', which lands on the real Stuff screen", async ({
   page,

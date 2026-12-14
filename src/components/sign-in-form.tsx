@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/ui/form-field";
 import { useFieldErrors } from "@/components/use-field-errors";
 import { HouseholdBootstrapNotice } from "@/components/household-bootstrap-notice";
+import { CAPTCHA_FAILED_MESSAGE, useCaptcha } from "@/components/turnstile";
 import { BOOTSTRAP_NOTICE_AUTO_CONTINUE_MS, triggerHouseholdBootstrap } from "@/lib/household-bootstrap-client";
 import { validateEmail, validateSignInPassword } from "@/lib/auth-validation";
 import { redeemInviteAndGetHouseholdName, type RedeemInviteResult } from "@/lib/redeem-invite-client";
@@ -69,6 +70,7 @@ export function SignInForm({ invite, next = DEFAULT_REDIRECT_PATH }: SignInFormP
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showBootstrapNotice, setShowBootstrapNotice] = useState(false);
   const autoContinueTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const captcha = useCaptcha();
 
   useEffect(() => {
     return () => {
@@ -100,8 +102,20 @@ export function SignInForm({ invite, next = DEFAULT_REDIRECT_PATH }: SignInFormP
 
     setSubmitError(null);
     setIsSubmitting(true);
+    // Supabase Auth requires a Turnstile token on every password sign-in
+    // (ADR 0017). Tokens are single-use, so the widget is reset after each
+    // attempt, whatever its outcome.
+    const captchaToken = await captcha.waitForToken();
+    if (captchaToken === null) {
+      // Ask the widget again, so the next submit has a chance.
+      captcha.reset();
+      setIsSubmitting(false);
+      setSubmitError(CAPTCHA_FAILED_MESSAGE);
+      return;
+    }
     const supabase = createClient();
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    const { error } = await supabase.auth.signInWithPassword({ email, password, options: { captchaToken } });
+    captcha.reset();
 
     if (error) {
       setIsSubmitting(false);
@@ -173,6 +187,7 @@ export function SignInForm({ invite, next = DEFAULT_REDIRECT_PATH }: SignInFormP
       <Link href="/forgot-password" className={textLinkClassName({ muted: true })}>
         Forgot your password?
       </Link>
+      {captcha.widget}
       {submitError ? (
         <p role="alert" className="text-meta text-signal">
           {submitError}

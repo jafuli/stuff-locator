@@ -1,5 +1,5 @@
 /**
- * The two app-wide paths, in one place. Every link, redirect, test and e2e
+ * The app-wide paths, in one place. Every link, redirect, test and e2e
  * spec that means "the Stuff screen" or "the front door" uses these, and
  * src/__tests__/route-constants.test.ts fails on a literal that bypasses
  * them in src/app or src/components.
@@ -22,6 +22,16 @@
 export const STUFF_PATH = "/stuff";
 
 /**
+ * The guided onboarding (wizard), on its own route so it has no floating
+ * nav: the layout tree decides the frame (ADR 0013), and this route lives in
+ * the (onboarding) group, whose layout has none. STUFF_PATH redirects here
+ * while a household should see the wizard; Finish and Skip return there.
+ * Its folder is src/app/(onboarding)/stuff/setup/, so renaming STUFF_PATH
+ * means renaming that folder too.
+ */
+export const ONBOARDING_PATH = `${STUFF_PATH}/setup`;
+
+/**
  * The site root, which is the marketing home (src/app/(public)/page.tsx).
  * A signed-in visitor asking for it is redirected to STUFF_PATH by the proxy.
  */
@@ -34,3 +44,16 @@ export const FROM_ONBOARDING = "onboarding";
 export function inviteFromOnboardingHref(): string {
   return `/settings/invite?from=${FROM_ONBOARDING}`;
 }
+
+/**
+ * The demo's front door (ADR 0017): Turnstile, then an anonymous session and
+ * a freshly seeded household. Linked from the portfolio and the README only,
+ * never from the marketing home.
+ */
+export const DEMO_PATH = "/demo";
+
+/**
+ * Where a browser holding a session for a deleted demo lands (the proxy
+ * sends it here), and where ending a demo by signing out ends up.
+ */
+export const DEMO_ENDED_PATH = "/demo/ended";

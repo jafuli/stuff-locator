@@ -1,8 +1,9 @@
 import { randomUUID } from "node:crypto";
-import { test, expect, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { test, expect } from "./turnstile";
 import { addSeededPartnerFor } from "./supabase-test-client";
-import { tabUntilFocused } from "./utils";
-import { STUFF_PATH } from "@/lib/routes";
+import { skipGuidedSetup, tabUntilFocused } from "./utils";
+import { ONBOARDING_PATH } from "@/lib/routes";
 
 // Invite-partner UI (/settings/invite) needs a real signed-in session — it
 // redirects an unauthenticated visitor to /sign-in (src/app/(app)/settings/invite/
@@ -25,12 +26,15 @@ async function signUpFreshAccount(page: Page): Promise<string> {
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(TEST_PASSWORD);
   await page.getByRole("button", { name: "Create account" }).click();
-  await page.waitForURL(STUFF_PATH);
+  await page.waitForURL(ONBOARDING_PATH);
   return email;
 }
 
 test("the household button is a keyboard-reachable entry point into the invite flow", async ({ page }) => {
   await signUpFreshAccount(page);
+  // A new household opens on the guided onboarding, which hides the nav.
+  await skipGuidedSetup(page);
+  await page.waitForLoadState("networkidle");
 
   const menuButton = page.getByRole("button", { name: "Household menu" });
   await expect(menuButton).toBeVisible();

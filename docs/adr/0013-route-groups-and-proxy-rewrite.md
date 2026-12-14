@@ -134,3 +134,10 @@ sign-in all go straight to `/stuff`.
 reason, and the sample rows' request-time dates, are why `/` isn't static.
 Making it fully static would need those dates computed on the client. That is
 not done here.
+
+## Amendment (2026-12-14): a third group, `(onboarding)`
+
+The guided onboarding moved to its own route, `/stuff/setup`, in a third
+group, `(onboarding)`, whose layout has no floating nav (ADR 0017). That was
+done this way rather than by bringing back a CSS `:has()` rule: the layout
+tree still decides the frame.

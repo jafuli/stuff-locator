@@ -1,8 +1,9 @@
 import { randomUUID } from "node:crypto";
 import AxeBuilder from "@axe-core/playwright";
-import { test, expect, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { test, expect } from "./turnstile";
 import { seedLocationChainAllIds, signedInClient } from "./supabase-test-client";
-import { STUFF_PATH } from "@/lib/routes";
+import { ONBOARDING_PATH } from "@/lib/routes";
 
 // Activity shows everything a household keeps (the newest 200 events), a
 // page at a time: the newest 50, then "Show earlier activity" (ADR 0011
@@ -17,7 +18,7 @@ async function signUp(page: Page): Promise<string> {
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(TEST_PASSWORD);
   await page.getByRole("button", { name: "Create account" }).click();
-  await page.waitForURL(STUFF_PATH);
+  await page.waitForURL(ONBOARDING_PATH);
   return email;
 }
 

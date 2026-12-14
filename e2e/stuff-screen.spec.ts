@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { test, expect, type Page } from "./fixtures";
 import { expectNoSeriousAxeViolations } from "./axe";
 import { seedItem, seedLocationChain } from "./supabase-test-client";
-import { STUFF_PATH } from "@/lib/routes";
+import { ONBOARDING_PATH, STUFF_PATH } from "@/lib/routes";
 
 const TEST_PASSWORD = "correct-horse-battery-1";
 
@@ -13,7 +13,7 @@ async function signUpAndSeed(page: Page): Promise<{ keyName: string }> {
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(TEST_PASSWORD);
   await page.getByRole("button", { name: "Create account" }).click();
-  await page.waitForURL(STUFF_PATH);
+  await page.waitForURL(ONBOARDING_PATH);
   const deep = await seedLocationChain(email, TEST_PASSWORD, ["Garage", "Closet", "Toolbox", "Red box"]);
   const shallow = await seedLocationChain(email, TEST_PASSWORD, ["Kitchen"]);
   const keyName = `Spare key ${randomUUID().slice(0, 6)}`;

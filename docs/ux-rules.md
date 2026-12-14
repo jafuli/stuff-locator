@@ -265,6 +265,26 @@ starts empty, then fills in.
 - **Enforced by:** `search-result-states.test.ts`, `search-rank.test.ts`,
   `stuff-search-results-semantic.test.tsx`.
 
+## Bot checks
+
+### 19. The bot check never blocks a submit on its own
+
+Every auth form carries Cloudflare Turnstile (ADR 0017), invisible unless
+Cloudflare needs the visitor to act. Its submit button stays enabled while
+the check runs: submitting early waits for the token as part of the save
+("Signing in…"). If no token comes (the widget errored, or never answered
+within 15 seconds), the form says so with its other submit errors
+("Couldn't confirm you're not a bot. Try again, or reload the page.") and
+asks the widget again. Typed fields are kept.
+
+- **Why:** rule 7 (a button disabled only while saving) and rule 8 (nothing
+  blocked without a visible reason). A silently disabled button while a
+  hidden widget works would break both.
+- **Where:** `useCaptcha` (`src/components/turnstile.tsx`), used by
+  `sign-in-form.tsx`, `sign-up-form.tsx`, `forgot-password-form.tsx` and
+  `demo-start.tsx`.
+- **Enforced by:** `turnstile.test.tsx`, `forgot-password-form.test.tsx`.
+
 ## Adding a rule
 
 When a review or a bug turns up a behaviour that should hold everywhere,

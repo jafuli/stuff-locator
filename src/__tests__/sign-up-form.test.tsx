@@ -265,7 +265,7 @@ test("the name is sent as user metadata, whitespace-normalised", async () => {
   expect(signUp).toHaveBeenCalledWith({
     email: "person@example.com",
     password: "a-real-password",
-    options: { data: { display_name: "Noa Levi" } },
+    options: { data: { display_name: "Noa Levi" }, captchaToken: "test-captcha-token" },
   });
 });
 

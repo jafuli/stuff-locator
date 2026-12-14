@@ -1,4 +1,5 @@
-import { test, expect, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { test, expect } from "./turnstile";
 
 // Focus rings used to compute to `outline-style: none` everywhere (see the
 // focus-ring utility in globals.css). Unit tests can't see computed styles,

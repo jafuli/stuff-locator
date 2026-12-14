@@ -23,7 +23,7 @@
  * out before the proxy function runs.
  */
 
-import { MARKETING_PATH, STUFF_PATH } from "@/lib/routes";
+import { DEMO_ENDED_PATH, DEMO_PATH, MARKETING_PATH, ONBOARDING_PATH, STUFF_PATH } from "@/lib/routes";
 
 /** The auth pages. Also read by safeRedirectPath: never a return target. */
 export const PUBLIC_PATHS = ["/sign-in", "/sign-up", "/forgot-password", "/reset-password"] as const;
@@ -35,13 +35,16 @@ export const PUBLIC_PATHS = ["/sign-in", "/sign-up", "/forgot-password", "/reset
  * (public)/join/[code]/page.tsx resolves whether the visitor has a session
  * and hands that to JoinInviteFlow, which shows a sign-up/sign-in toggle to
  * a signed-out one. Gating it would make every invite link dead for
- * precisely the person it was sent to (e2e/join-invite.spec.ts).
+ * precisely the person it was sent to (e2e/join-invite.spec.ts). The demo's
+ * front door and its "Your demo has ended" page are public too (ADR 0017):
+ * their whole audience is people without an account.
  */
-export const PUBLIC_ROUTES = [...PUBLIC_PATHS, MARKETING_PATH, "/join/[code]"] as const;
+export const PUBLIC_ROUTES = [...PUBLIC_PATHS, MARKETING_PATH, "/join/[code]", DEMO_PATH, DEMO_ENDED_PATH] as const;
 
 /** Pages that need a session. STUFF_PATH is the Stuff screen (ADR 0013, amended 2026-11-17). */
 export const PROTECTED_ROUTES = [
   STUFF_PATH,
+  ONBOARDING_PATH,
   "/browse",
   "/browse/[id]",
   "/items/new",
@@ -118,9 +121,18 @@ export type RouteDecision =
  *   signed-in user types the bare domain.
  * - A signed-out "/" is the marketing home, a public page like any other.
  * - Everything else goes through the deny-by-default gate.
+ * - `demoEnded`: the browser's session belonged to a demo that has since been
+ *   deleted (ADR 0017; decided in src/server/db/update-session.ts). Such a
+ *   visitor is signed out in every sense that matters, but sending them to
+ *   /sign-in would be a dead end: they never had a password. A protected
+ *   page goes to "Your demo has ended" instead, which offers a new one.
  */
-export function resolveRoute(pathname: string, search: string, signedIn: boolean): RouteDecision {
+export function resolveRoute(pathname: string, search: string, signedIn: boolean, demoEnded = false): RouteDecision {
   const path = normalise(pathname);
+
+  if (demoEnded) {
+    return requiresAuth(pathname) ? { kind: "redirect", pathname: DEMO_ENDED_PATH } : { kind: "next" };
+  }
 
   if (path === MARKETING_PATH && signedIn) {
     return { kind: "redirect", pathname: STUFF_PATH, search };

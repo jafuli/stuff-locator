@@ -41,7 +41,7 @@ afterEach(() => {
 
 /** A signed-in owner, "Noa Levi"; `householdName` is a name someone chose (null: none). */
 function withSession(household: { name: string | null } | null = { name: null }): void {
-  getSession.mockResolvedValue({ data: { session: { access_token: "t" } } });
+  getSession.mockResolvedValue({ data: { session: { access_token: "t", user: { is_anonymous: false } } } });
   getUser.mockResolvedValue({ data: { user: { id: "owner-1" } } });
   householdRead.mockResolvedValue({
     data:

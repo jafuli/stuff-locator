@@ -3,8 +3,8 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { Location } from "@/lib/fixtures/types";
 
-const { push, refresh } = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn() }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push, refresh }) }));
+const { push, refresh, replace } = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn(), replace: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push, refresh, replace }) }));
 
 // GuidedOnboarding writes to `households`; the item steps' embedded
 // StashForm calls the `stash_item` RPC — both go through this same mocked
@@ -39,6 +39,7 @@ vi.mock("@/server/db/client", () => ({
 }));
 
 import { GuidedOnboarding } from "@/components/guided-onboarding";
+import { STUFF_PATH } from "@/lib/routes";
 
 const LOCATIONS: Location[] = [
   { id: "garage", parentId: null, name: "Garage" },
@@ -57,6 +58,7 @@ beforeEach(() => {
 afterEach(() => {
   push.mockReset();
   refresh.mockReset();
+  replace.mockReset();
   stashRpc.mockReset();
   locationsResult.mockReset();
   updateEq.mockReset();
@@ -116,7 +118,7 @@ test("'Skip guided setup' completes onboarding immediately from any step", async
   await user.click(screen.getByRole("button", { name: "Skip guided setup" }));
 
   expect(updateEq).toHaveBeenCalledWith("id", HOUSEHOLD_ID);
-  expect(refresh).toHaveBeenCalled();
+  expect(replace).toHaveBeenCalledWith(STUFF_PATH);
 });
 
 test("skipping every item step reaches the invite step, with a real link and a finish control", async () => {
@@ -133,7 +135,7 @@ test("skipping every item step reaches the invite step, with a real link and a f
   expect(screen.getByRole("button", { name: "Finish without inviting" })).toBeDefined();
 });
 
-test("finishing on the invite step persists onboarding_completed_at and refreshes Home", async () => {
+test("finishing on the invite step persists onboarding_completed_at and returns to the Stuff screen", async () => {
   const user = userEvent.setup();
   renderOnboarding();
 
@@ -143,7 +145,7 @@ test("finishing on the invite step persists onboarding_completed_at and refreshe
   await user.click(screen.getByRole("button", { name: "Finish without inviting" }));
 
   expect(updateEq).toHaveBeenCalledWith("id", HOUSEHOLD_ID);
-  expect(refresh).toHaveBeenCalled();
+  expect(replace).toHaveBeenCalledWith(STUFF_PATH);
 });
 
 test("clicking 'Invite your partner' also persists onboarding_completed_at, then navigates to the invite screen", async () => {
@@ -288,12 +290,12 @@ test("when saving onboarding_completed_at fails, the error is shown, nothing nav
   await user.click(screen.getByRole("button", { name: "Skip guided setup" }));
 
   expect((await screen.findByRole("alert")).textContent).toContain("network down");
-  expect(refresh).not.toHaveBeenCalled();
+  expect(replace).not.toHaveBeenCalled();
   expect(screen.getByRole("button", { name: "Skip guided setup" }).hasAttribute("disabled")).toBe(false);
 
   await user.click(screen.getByRole("button", { name: "Skip guided setup" }));
 
-  expect(refresh).toHaveBeenCalledTimes(1);
+  expect(replace).toHaveBeenCalledTimes(1);
   expect(screen.queryByRole("alert")).toBeNull();
 });
 
@@ -305,7 +307,7 @@ test("an update that touches no row (RLS filtered it) is reported, not treated a
   await user.click(screen.getByRole("button", { name: "Skip guided setup" }));
 
   expect(await screen.findByRole("alert")).toBeDefined();
-  expect(refresh).not.toHaveBeenCalled();
+  expect(replace).not.toHaveBeenCalled();
 });
 
 test("a failed save on the invite step does not navigate to /settings/invite", async () => {
@@ -364,4 +366,28 @@ test("in an onboarding step, an empty Add item focuses Name, and its error clear
   await user.type(screen.getByLabelText("Name"), "Passport");
   expect(screen.queryByText("Enter a name for this item.")).toBeNull();
   expect(stashRpc).not.toHaveBeenCalled();
+});
+
+// ADR 0017: in a demo the partner is already in, so the closing step
+// explains that instead of inviting. Nothing else in the wizard changes.
+test("in a demo, the last step says the partner is already in, and Finish completes onboarding", async () => {
+  const user = userEvent.setup();
+  render(<GuidedOnboarding householdId={HOUSEHOLD_ID} locations={LOCATIONS} isDemo />);
+
+  // The item steps are the same as anywhere else.
+  expect(screen.getByRole("heading", { name: "Stash something filed away" })).toBeDefined();
+  expect(screen.getByRole("button", { name: "Skip guided setup" })).toBeDefined();
+
+  await user.click(screen.getByRole("button", { name: "Skip this step" }));
+  await user.click(screen.getByRole("button", { name: "Skip this step" }));
+  await user.click(screen.getByRole("button", { name: "Skip this step" }));
+
+  expect(screen.getByRole("heading", { name: "Maya's already in" })).toBeDefined();
+  expect(screen.getByText(/this is where you'd invite your partner/)).toBeDefined();
+  expect(screen.queryByRole("button", { name: "Invite your partner" })).toBeNull();
+
+  await user.click(screen.getByRole("button", { name: "Finish" }));
+  expect(updateEq).toHaveBeenCalledWith("id", HOUSEHOLD_ID);
+  expect(replace).toHaveBeenCalledWith(STUFF_PATH);
+  expect(push).not.toHaveBeenCalled();
 });
