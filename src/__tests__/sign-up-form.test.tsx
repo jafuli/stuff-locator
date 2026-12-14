@@ -17,7 +17,7 @@ vi.mock("@/server/db/client", () => ({
 // Static import is safe here for the same reason as site-nav.test.tsx: the
 // vi.mock calls above are hoisted above imports.
 import { SignUpForm } from "@/components/sign-up-form";
-import { STUFF_PATH } from "@/lib/routes";
+import { ONBOARDING_PATH, STUFF_PATH } from "@/lib/routes";
 
 const fetchMock = vi.fn();
 vi.stubGlobal("fetch", fetchMock);
@@ -86,9 +86,12 @@ test("a successful signUp with a returned session bootstraps a household, then r
   await user.type(screen.getByLabelText("Password"), "a-real-password");
   await user.click(screen.getByRole("button", { name: "Create account" }));
 
+  // A new household's first stop is the guided onboarding, directly: not
+  // the Stuff screen, which would show and then redirect.
   await waitFor(() => {
-    expect(push).toHaveBeenCalledWith(STUFF_PATH);
+    expect(push).toHaveBeenCalledWith(ONBOARDING_PATH);
   });
+  expect(push).not.toHaveBeenCalledWith(STUFF_PATH);
   expect(refresh).toHaveBeenCalled();
   expect(fetchMock).toHaveBeenCalledWith("/api/household/bootstrap", { method: "POST" });
 });
