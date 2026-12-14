@@ -29,7 +29,19 @@ function serviceClient() {
 
 async function startDemo(page: Page): Promise<void> {
   await page.goto(DEMO_PATH);
-  await page.waitForURL(ONBOARDING_PATH, { timeout: 15_000 });
+  await enterDemo(page);
+}
+
+/**
+ * /demo lists its steps with "done" and then waits for "Go to demo account",
+ * which leads to the guided onboarding.
+ */
+async function enterDemo(page: Page): Promise<void> {
+  const go = page.getByRole("link", { name: "Go to demo account" });
+  await expect(go).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText("Setting up your demo household… done")).toBeVisible();
+  await go.click();
+  await page.waitForURL(ONBOARDING_PATH);
 }
 
 /**
@@ -67,7 +79,9 @@ async function skipToLastStep(page: Page): Promise<void> {
   }
 }
 
-test("/demo lands on Stuff with the wizard over a seeded household, and the nav hidden", async ({ page }) => {
+test("/demo lists its steps as done, then Go to demo account opens the wizard over a seeded household, nav hidden", async ({
+  page,
+}) => {
   const consoleErrors: string[] = [];
   page.on("pageerror", (error) => consoleErrors.push(error.message));
 
@@ -98,6 +112,8 @@ test("the demo's last step says Maya is already in; Finish shows the seeded Stuf
 
   await expect(page.getByRole("heading", { name: "Maya's already in" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Invite your partner" })).toHaveCount(0);
+  // Finish is the way out of the last step; there is no skip there.
+  await expect(page.getByRole("button", { name: "Skip guided setup" })).toHaveCount(0);
   await page.getByRole("button", { name: "Finish" }).click();
 
   await expect(page.getByRole("navigation", { name: "Primary" })).toBeVisible();
@@ -202,7 +218,7 @@ test("a demo deleted from outside (the cron) sends the next page load to the end
   await expect(page.getByRole("heading", { name: "Your demo has ended" })).toBeVisible();
 
   await page.getByRole("link", { name: "Start a new demo" }).click();
-  await page.waitForURL(ONBOARDING_PATH, { timeout: 15_000 });
+  await enterDemo(page);
   await expect(page.getByText("Demo household")).toBeVisible();
 });
 
@@ -221,7 +237,7 @@ test("/demo says the demo isn't available, and Try again works once she's back",
   }
 
   await page.getByRole("button", { name: "Try again" }).click();
-  await page.waitForURL(ONBOARDING_PATH, { timeout: 15_000 });
+  await enterDemo(page);
 });
 
 test("at 320px the demo's pages don't scroll sideways", async ({ page }) => {
@@ -231,7 +247,9 @@ test("at 320px the demo's pages don't scroll sideways", async ({ page }) => {
 
   await page.goto(DEMO_PATH);
   expect(await overflow()).toBe(0);
-  await page.waitForURL(ONBOARDING_PATH, { timeout: 15_000 });
+  await expect(page.getByRole("link", { name: "Go to demo account" })).toBeVisible({ timeout: 15_000 });
+  expect(await overflow()).toBe(0);
+  await enterDemo(page);
   await expect(page.getByText("Demo household")).toBeVisible();
   expect(await overflow()).toBe(0);
 
