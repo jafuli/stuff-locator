@@ -91,7 +91,7 @@ export function HouseholdMenu() {
         onClick={() => {
           setOpen(true);
         }}
-        className="flex size-11 items-center justify-center rounded-full border border-border-control bg-surface text-meta text-muted shadow-control transition-colors duration-150 ease-out focus-ring"
+        className="flex size-11 items-center justify-center rounded-full border border-border-strong bg-surface text-meta text-muted shadow-control transition-colors duration-150 ease-out focus-ring"
       >
         {initials}
       </button>

@@ -44,7 +44,7 @@ export function StuffSearchInput({ value, onChange, onFocus, disabled = false, r
         }}
         onFocus={onFocus}
         disabled={disabled}
-        className="min-h-control-height w-full rounded-control border border-border-control bg-surface pr-4 pl-11 text-body text-ink shadow-control placeholder:text-muted focus-visible:border-border-strong focus-ring disabled:cursor-not-allowed disabled:opacity-60"
+        className="min-h-control-height w-full rounded-control border border-border-strong bg-surface pr-4 pl-11 text-body text-ink shadow-control placeholder:text-muted focus-ring disabled:cursor-not-allowed disabled:opacity-60"
       />
     </div>
   );
