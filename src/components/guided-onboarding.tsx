@@ -77,8 +77,10 @@ const SKIP_STEP_CLASSES = textLinkClassName({ muted: true, className: "-ml-2 px-
  * mode, so its success panel is a plain confirmation and this component's
  * own "Continue" control (which appears once `onStashed` fires) is the one
  * next action; the way out of the guided sequence stays "Skip guided
- * setup", available on every step (AC #2: "the user must always be able to
- * reach the real, un-onboarded app").
+ * setup", available on every item step (AC #2: "the user must always be able
+ * to reach the real, un-onboarded app"). The last step has no skip: its own
+ * buttons already end the wizard, so a skip there was a second way to do
+ * the same thing.
  *
  * After a stash the step shows StashForm's confirmation, which takes focus.
  * There is no Back to reopen the item: the confirmation says how to edit or
@@ -95,7 +97,7 @@ const SKIP_STEP_CLASSES = textLinkClassName({ muted: true, className: "-ml-2 px-
  * including "invite your partner" itself, not just the two skip controls;
  * see completeOnboardingAndInvite's own comment for why that one needed to
  * be a real action rather than a plain `<Link>`. A visible "Skip guided
- * setup" control is available on every step, not just a per-step skip, so
+ * setup" control is available on every item step, not just a per-step skip, so
  * a user who wants out immediately never has to click through the
  * remaining steps one at a time.
  *
@@ -222,9 +224,17 @@ export function GuidedOnboarding({ householdId, locations, isDemo = false }: Gui
         <p aria-live="polite" className="text-section-label text-muted">
           Step {step + 1} of {TOTAL_STEPS}
         </p>
-        <button type="button" onClick={() => void finish("home")} disabled={isFinishing} className={SKIP_LINK_CLASSES}>
-          Skip guided setup
-        </button>
+        {/* The last step's own buttons end the wizard, so it has no skip. */}
+        {isInviteStep ? null : (
+          <button
+            type="button"
+            onClick={() => void finish("home")}
+            disabled={isFinishing}
+            className={SKIP_LINK_CLASSES}
+          >
+            Skip guided setup
+          </button>
+        )}
       </div>
 
       {finishError ? (

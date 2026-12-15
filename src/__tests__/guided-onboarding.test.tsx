@@ -121,6 +121,21 @@ test("'Skip guided setup' completes onboarding immediately from any step", async
   expect(replace).toHaveBeenCalledWith(STUFF_PATH);
 });
 
+test.each([
+  ["a regular household", false],
+  ["a demo", true],
+])("the last step has no 'Skip guided setup' (%s): its own buttons end the wizard", async (_label, isDemo) => {
+  const user = userEvent.setup();
+  render(<GuidedOnboarding householdId={HOUSEHOLD_ID} locations={LOCATIONS} isDemo={isDemo} />);
+
+  await user.click(screen.getByRole("button", { name: "Skip this step" }));
+  await user.click(screen.getByRole("button", { name: "Skip this step" }));
+  await user.click(screen.getByRole("button", { name: "Skip this step" }));
+
+  expect(screen.getByText("Step 4 of 4")).toBeDefined();
+  expect(screen.queryByRole("button", { name: "Skip guided setup" })).toBeNull();
+});
+
 test("skipping every item step reaches the invite step, with a real link and a finish control", async () => {
   const user = userEvent.setup();
   renderOnboarding();

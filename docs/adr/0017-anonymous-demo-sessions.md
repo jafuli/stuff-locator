@@ -46,6 +46,12 @@ it would hide the backend, which is what the portfolio is meant to show.
   told so and offered to sign out first; they are never signed out
   silently. A returning reviewer whose demo still exists goes straight back
   to it.
+  - *Amended 2026-12-14:* `/demo` lists its steps ("Checking you're not a
+    bot…", "Setting up your demo household…"), marks each one "done", then
+    shows a **Go to demo account** link instead of navigating by itself.
+    Itamar asked for this after trying it, so the page doesn't change under
+    a visitor who is still reading it. Starting the demo still needs no
+    click; only entering it does.
 
 - **The partner ("Maya") is created by a script, not a migration.**
   `npm run seed:demo-partner` creates her through the Auth Admin API, with
@@ -89,7 +95,8 @@ it would hide the backend, which is what the portfolio is meant to show.
   `shouldShowOnboarding` (`src/lib/onboarding.ts`) decides: `/stuff`
   redirects to the wizard while it's true, and the wizard redirects back
   once it isn't. Finish and Skip return to `/stuff`; `/demo` goes straight
-  to the wizard.
+  to the wizard, and so does a fresh sign-up. The last step has no "Skip
+  guided setup" (amended 2026-12-14): its own buttons end the wizard.
   - *Rejected: hiding the nav from React state* set by the wizard. The
     server rendered the nav, it painted, then vanished on hydration, taking
     an open household sheet with it (CI caught this).
@@ -97,8 +104,11 @@ it would hide the backend, which is what the portfolio is meant to show.
     worked from the first paint, but it is the pattern ADR 0013 removed: a
     page hiding a component it doesn't own, a second frame mechanism, and a
     nav that still mounts invisibly.
-  - *Cost:* one server redirect the first time an empty household opens
-    `/stuff` (sign-up still lands on `/stuff`, the shared default), and no
+  - *Cost:* a household that reaches `/stuff` with the wizard unfinished
+    sees the Stuff header and skeleton before the redirect arrives (it
+    comes after `loading.tsx` has streamed). Sign-up and `/demo` therefore
+    go to `ONBOARDING_PATH` directly (2026-12-14); a sign-in to an account
+    that never finished the wizard still passes through `/stuff`. Also, no
     sign-out during the wizard; Skip is the way out of it.
 
 - **A demo lasts 24 hours from creation, and is deleted twice over.**

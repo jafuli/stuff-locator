@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/ui/form-field";
 import { useFieldErrors } from "@/components/use-field-errors";
 import { HouseholdBootstrapNotice } from "@/components/household-bootstrap-notice";
-import { CAPTCHA_FAILED_MESSAGE, useCaptcha } from "@/components/turnstile";
+import { CAPTCHA_FAILED_MESSAGE, CAPTCHA_INTERACTION_MESSAGE, useCaptcha } from "@/components/turnstile";
 import { BOOTSTRAP_NOTICE_AUTO_CONTINUE_MS, triggerHouseholdBootstrap } from "@/lib/household-bootstrap-client";
 import {
   normalizeDisplayName,
@@ -17,6 +17,7 @@ import {
 } from "@/lib/auth-validation";
 import { TEXT_LIMITS } from "@/lib/limits";
 import { redeemInviteAndGetHouseholdName, type RedeemInviteResult } from "@/lib/redeem-invite-client";
+import { ONBOARDING_PATH, STUFF_PATH } from "@/lib/routes";
 import { DEFAULT_REDIRECT_PATH, withNextParam } from "@/lib/safe-redirect-path";
 import { createClient } from "@/server/db/client";
 import { textLinkClassName } from "@/components/ui/text-link";
@@ -90,7 +91,12 @@ export function SignUpForm({ invite, next = DEFAULT_REDIRECT_PATH }: SignUpFormP
   const [confirmationSent, setConfirmationSent] = useState(false);
   const [showBootstrapNotice, setShowBootstrapNotice] = useState(false);
   const autoContinueTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const captcha = useCaptcha();
+  const captcha = useCaptcha({
+    // Ticking the box answers CAPTCHA_INTERACTION_MESSAGE, so it goes then.
+    onToken: () => {
+      setSubmitError((current) => (current === CAPTCHA_INTERACTION_MESSAGE ? null : current));
+    },
+  });
 
   useEffect(() => {
     return () => {
@@ -100,11 +106,11 @@ export function SignUpForm({ invite, next = DEFAULT_REDIRECT_PATH }: SignUpFormP
     };
   }, []);
 
-  function navigateAfterSignUp() {
+  function navigateAfterSignUp(destination: string = next) {
     if (autoContinueTimeout.current !== null) {
       clearTimeout(autoContinueTimeout.current);
     }
-    router.push(next);
+    router.push(destination);
     router.refresh();
   }
 
@@ -118,6 +124,13 @@ export function SignUpForm({ invite, next = DEFAULT_REDIRECT_PATH }: SignUpFormP
       password: validateSignUpPassword(password),
     });
     if (hasErrors) {
+      return;
+    }
+
+    // The bot check is showing its box and waiting for the visitor: say so
+    // now rather than spin until they find it (docs/ux-rules.md rule 19).
+    if (captcha.needsInteraction()) {
+      setSubmitError(CAPTCHA_INTERACTION_MESSAGE);
       return;
     }
 
@@ -187,10 +200,18 @@ export function SignUpForm({ invite, next = DEFAULT_REDIRECT_PATH }: SignUpFormP
       if (!bootstrapped) {
         console.error("[household-bootstrap] failed to ensure a household after sign-up");
         setShowBootstrapNotice(true);
-        autoContinueTimeout.current = setTimeout(navigateAfterSignUp, BOOTSTRAP_NOTICE_AUTO_CONTINUE_MS);
+        autoContinueTimeout.current = setTimeout(() => {
+          navigateAfterSignUp();
+        }, BOOTSTRAP_NOTICE_AUTO_CONTINUE_MS);
         return;
       }
-      navigateAfterSignUp();
+      // A brand-new household always gets the guided onboarding, so go
+      // there directly. Through the Stuff screen, its header and skeleton
+      // showed first and then jumped to the wizard (its redirect only
+      // arrives after loading.tsx has streamed). A custom `next` keeps its
+      // target, and the onboarding page sends anyone it doesn't apply to on
+      // to the Stuff screen.
+      navigateAfterSignUp(next === STUFF_PATH ? ONBOARDING_PATH : next);
       return;
     }
 
@@ -267,7 +288,13 @@ export function SignUpForm({ invite, next = DEFAULT_REDIRECT_PATH }: SignUpFormP
           {submitError}
         </p>
       ) : null}
-      {showBootstrapNotice ? <HouseholdBootstrapNotice onContinue={navigateAfterSignUp} /> : null}
+      {showBootstrapNotice ? (
+        <HouseholdBootstrapNotice
+          onContinue={() => {
+            navigateAfterSignUp();
+          }}
+        />
+      ) : null}
       <Button type="submit" variant="primary" isLoading={isSubmitting}>
         {isSubmitting ? "Creating account…" : "Create account"}
       </Button>

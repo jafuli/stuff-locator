@@ -277,13 +277,21 @@ within 15 seconds), the form says so with its other submit errors
 ("Couldn't confirm you're not a bot. Try again, or reload the page.") and
 asks the widget again. Typed fields are kept.
 
+If the widget is showing its checkbox and waiting for the visitor, waiting
+would spin until they found it. So a submit then says so at once, as a
+form-level error and with no spinner ("Tick the box above to confirm you're
+not a bot."), and nothing is sent. Ticking the box clears that message, the
+one exception to rule 3, because the message describes the box rather than
+the submit.
+
 - **Why:** rule 7 (a button disabled only while saving) and rule 8 (nothing
   blocked without a visible reason). A silently disabled button while a
   hidden widget works would break both.
 - **Where:** `useCaptcha` (`src/components/turnstile.tsx`), used by
   `sign-in-form.tsx`, `sign-up-form.tsx`, `forgot-password-form.tsx` and
   `demo-start.tsx`.
-- **Enforced by:** `turnstile.test.tsx`, `forgot-password-form.test.tsx`.
+- **Enforced by:** `turnstile.test.tsx`, `forgot-password-form.test.tsx`,
+  `sign-in-form.test.tsx`.
 
 ## Adding a rule
 

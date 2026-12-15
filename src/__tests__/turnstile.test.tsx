@@ -89,3 +89,33 @@ test("an expired token isn't handed out", async () => {
   vi.advanceTimersByTime(15_000);
   await expect(pending).resolves.toBeNull();
 });
+
+test("needsInteraction is true only while the box waits for the visitor", async () => {
+  const options: { current: Parameters<NonNullable<typeof window.turnstile>["render"]>[1] | null } = { current: null };
+  window.turnstile = {
+    render: (_container, renderOptions) => {
+      options.current = renderOptions;
+      return "1";
+    },
+    reset: vi.fn(),
+    remove: vi.fn(),
+  };
+  const captcha = await mount();
+  await waitFor(() => {
+    expect(options.current).not.toBeNull();
+  });
+  const widget = options.current;
+  if (widget === null) {
+    throw new Error("the widget never rendered");
+  }
+  // Working invisibly: a submit may wait for it.
+  expect(captcha.needsInteraction()).toBe(false);
+
+  widget["before-interactive-callback"]();
+  expect(captcha.needsInteraction()).toBe(true);
+
+  widget["after-interactive-callback"]();
+  widget.callback("ticked");
+  expect(captcha.needsInteraction()).toBe(false);
+  await expect(captcha.waitForToken()).resolves.toBe("ticked");
+});

@@ -7,7 +7,7 @@ import { DemoStart } from "@/components/demo-start";
 import { SiteHeader } from "@/components/site-header";
 import { textLinkClassName } from "@/components/ui/text-link";
 import { DEMO_PARTNER_NAME } from "@/lib/demo";
-import { STUFF_PATH } from "@/lib/routes";
+import { ONBOARDING_PATH, STUFF_PATH } from "@/lib/routes";
 import { createClient } from "@/server/db/server";
 
 export const metadata: Metadata = {
@@ -61,7 +61,10 @@ export default async function DemoPage() {
       .limit(1)
       .maybeSingle();
     if (membership) {
-      redirect(STUFF_PATH);
+      // To the onboarding page, which sends a finished one on to the Stuff
+      // screen: going to the Stuff screen first would show it before its
+      // own redirect to an unfinished wizard.
+      redirect(ONBOARDING_PATH);
     }
     resume = true;
   }

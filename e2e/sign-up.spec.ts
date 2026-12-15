@@ -42,6 +42,14 @@ test("a fresh sign-up reaches / directly, matching this project's configured aut
   await expect(page.getByRole("navigation", { name: "Primary" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Household menu" })).toHaveCount(0);
 
+  // Every URL the page passes through, client-side navigations included.
+  const visited: string[] = [];
+  page.on("framenavigated", (frame) => {
+    if (frame === page.mainFrame()) {
+      visited.push(new URL(frame.url()).pathname);
+    }
+  });
+
   const email = `e2e-signup-${randomUUID()}@example.com`;
   await page.getByLabel("Your name").fill("E2E Tester");
   await page.getByLabel("Email").fill(email);
@@ -49,6 +57,9 @@ test("a fresh sign-up reaches / directly, matching this project's configured aut
   await page.getByRole("button", { name: "Create account" }).click();
 
   await page.waitForURL(ONBOARDING_PATH);
+  // Straight to the wizard: through the Stuff screen, its header and
+  // skeleton showed before its redirect to the wizard arrived.
+  expect(visited).not.toContain(STUFF_PATH);
   // A new household opens on the guided onboarding (ONBOARDING_PATH).
   await expect(page.getByRole("heading", { level: 1, name: ONBOARDING_HEADING })).toBeVisible();
 
