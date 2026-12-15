@@ -50,6 +50,12 @@ export function DisplayNameEditor({ onSaved }: DisplayNameEditorProps = {}) {
   const [isSaving, setIsSaving] = useState(false);
   const editButtonRef = useRef<HTMLButtonElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  // Where focus goes once React has committed the render that the state
+  // change behind it causes. Moving focus straight from a handler races the
+  // commit: the edit button isn't in the DOM yet when the field closes, and
+  // the field is still `disabled` right after a failed save, so focus()
+  // would land nowhere (and, on a slow device, did).
+  const pendingFocusRef = useRef<"edit" | "input" | null>(null);
 
   useEffect(() => {
     const mounted = { current: true };
@@ -84,6 +90,19 @@ export function DisplayNameEditor({ onSaved }: DisplayNameEditorProps = {}) {
     }
   }, [editing]);
 
+  // Runs after every commit; acts only once its target is really there.
+  useEffect(() => {
+    const target = pendingFocusRef.current === "edit" ? editButtonRef.current : null;
+    const field = pendingFocusRef.current === "input" ? inputRef.current : null;
+    if (target) {
+      pendingFocusRef.current = null;
+      target.focus();
+    } else if (field && !field.disabled) {
+      pendingFocusRef.current = null;
+      field.focus();
+    }
+  });
+
   if (loaded.status !== "ready") {
     return (
       <div className="flex min-h-14 flex-col justify-center px-5 py-2" aria-busy={loaded.status === "loading"}>
@@ -107,7 +126,7 @@ export function DisplayNameEditor({ onSaved }: DisplayNameEditorProps = {}) {
     setEditing(false);
     setError(undefined);
     // The button comes back once the field is gone.
-    requestAnimationFrame(() => editButtonRef.current?.focus());
+    pendingFocusRef.current = "edit";
   }
 
   async function save(event: SubmitEvent<HTMLFormElement>) {
@@ -115,6 +134,8 @@ export function DisplayNameEditor({ onSaved }: DisplayNameEditorProps = {}) {
     const invalid = validateDisplayName(draft);
     if (invalid) {
       setError(invalid);
+      // The field is enabled here, and a repeat of the same error may not
+      // re-render at all, so focus it now rather than after a commit.
       inputRef.current?.focus();
       return;
     }
@@ -136,7 +157,7 @@ export function DisplayNameEditor({ onSaved }: DisplayNameEditorProps = {}) {
 
     if (updateError) {
       setError(updateError.code === CHECK_VIOLATION ? TOO_LONG_MESSAGE : SAVE_FAILED);
-      inputRef.current?.focus();
+      pendingFocusRef.current = "input";
       return;
     }
     setLoaded({ status: "ready", userId, name: data.display_name });
