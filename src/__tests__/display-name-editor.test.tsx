@@ -99,7 +99,7 @@ test("a blank name is refused inline", async () => {
   expect(update).not.toHaveBeenCalled();
 });
 
-test("while saving, the buttons and field are disabled; a failure shows inline and keeps the draft", async () => {
+test("while saving, the buttons and field are disabled; a failure shows inline, keeps the draft and refocuses the field", async () => {
   let resolveSave: (value: unknown) => void = () => undefined;
   single.mockReturnValue(
     new Promise((resolve) => {
@@ -123,6 +123,11 @@ test("while saving, the buttons and field are disabled; a failure shows inline a
   expect(screen.getByRole("alert").textContent).toMatch(/couldn't be saved/);
   expect(field.value).toBe("Noa");
   expect(refresh).not.toHaveBeenCalled();
+  // The field is still disabled at the moment the failure lands, so focus
+  // has to wait for the render that re-enables it.
+  await waitFor(() => {
+    expect(document.activeElement).toBe(field);
+  });
 });
 
 test("the error clears as soon as the name changes", async () => {
