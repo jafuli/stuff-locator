@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import type { EmbeddingClient, EmbeddingStatus } from "./embedding-client";
 import { MIN_SEMANTIC_QUERY_LENGTH, QUERY_DEBOUNCE_MS } from "./query";
 import { getSharedEmbeddingClient } from "./shared-client";
+import { agreedTopOf } from "./find";
 import { semanticRanking, type ItemTexts, type ItemVectors } from "./rank";
 
 /** One searchable item: its id plus the two strings that get embedded. */
@@ -143,7 +144,7 @@ export function useSemanticSearch(
           corpusKey: usableCorpus.key,
           answer: {
             order: ranking.order,
-            agreedTop: ranking.nameTop !== null && ranking.nameTop === ranking.enrichedTop ? ranking.nameTop : null,
+            agreedTop: agreedTopOf(ranking),
           },
         });
       },

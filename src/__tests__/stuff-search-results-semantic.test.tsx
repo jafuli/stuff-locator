@@ -1,7 +1,8 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { StuffSearchResults, SHORTLIST_SIZE } from "@/components/stuff-search-results";
+import { StuffSearchResults } from "@/components/stuff-search-results";
+import { SHORTLIST_SIZE } from "@/lib/search/find";
 import { renderUnderStuffHeader } from "./render-stuff-search";
 import type { StuffListEntry } from "@/components/stuff-list";
 import type { Item } from "@/lib/fixtures/types";
