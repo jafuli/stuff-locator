@@ -31,7 +31,8 @@ embedded on demand and matched by cosine similarity in memory.
   sit on at the park" (the picnic blanket lives in a cupboard). Taking the
   better of two representations lets each query match whichever suits it. The
   spike measured 19/20 correct within the top 3 on queries sharing no words with
-  their targets.
+  their targets. _(Re-measured 2026-12-20 against the app's own code: 20/20,
+  and 6 of those 20 queries do share a word with a target; see the end.)_
 - **Ranked shortlist, never a single answer, and no score threshold.** _(Cut
   and marker revised 2026-11-10.)_ In the
   spike a correct answer scored 0.199 where a wrong one scored 0.467, so no
@@ -43,7 +44,8 @@ embedded on demand and matched by cosine similarity in memory.
   reach the model, and a real substring hit is never buried by a fuzzy
   neighbour.
 - **Vectors are ephemeral** _(memoised in memory since 2026-11-10; still never
-  persisted)_. At ~6 ms per embedding the whole household
+  persisted)_. At ~6 ms per embedding _(3.5 ms median in Chromium, re-measured
+  2026-12-20)_ the whole household
   re-embeds in well under a second, so there is no embedding column, no vector
   store, no cache invalidation and no stale vector when an item is renamed. The
   database stores text; the browser derives meaning at runtime.
@@ -195,8 +197,46 @@ locked to the lockfile.
 
 **Considered and kept.**
 
-- *The model:* v1 is English-only, and all-MiniLM-L6-v2 measured 19/20.
+- *The model:* v1 is English-only, and all-MiniLM-L6-v2 measured 19/20
+  (20/20 on the app's own code, 2026-12-20, below).
 - *Vectors in IndexedDB:* rejected. The model has to start anyway to embed
   queries, and re-embedding 50 items is well under a second.
 - *WebGPU:* overkill for a 6 ms-per-embedding encoder.
 - *Self-hosting the weights:* on the Vercel task.
+
+## Re-measured 2026-12-20 (`npm run eval:search`)
+
+The figures above come from the August spike's standalone harness, before the
+rank fusion of 2026-11-10. `npm run eval:search` re-runs the spike's own 30
+items and 20 queries (copied verbatim into `scripts/eval-search/fixture.ts`)
+through the app's `src/lib/search` code; `npm run eval:search:browser` runs the
+app's embedding worker in Chromium for the timings. PR #117.
+
+**A correction to the spike's claim.** 6 of the 20 queries share a word or stem
+with an item they accept ("paperwork for the car" / Car insurance papers,
+"tools for flat pack furniture" / Allen keys in a Toolbox, and four more,
+listed in `QUERIES_SHARING_A_WORD`). Only the other 14 are "queries sharing no
+words with their targets", so a claim worded that way uses the strict row.
+
+| Ranking (fused = what Find shows) | Top-1 | Top-3 | In the 5-row shortlist |
+| --------------------------------- | ----- | ----- | ---------------------- |
+| fused, strict 14                  | 11/14 | 14/14 | 14/14                  |
+| fused, all 20                     | 16/20 | 20/20 | 20/20                  |
+| lexical alone, all 20             | 0/20  | 0/20  | 0/20                   |
+
+Fused equals semantic on this set: the letters match none of these queries
+(by design of the set), so it measures recall by meaning and says nothing
+about what fusion adds for typos and exact names. CLOSEST appeared on 11/20
+queries and was right on all 11.
+
+| Timing (Apple M4 Pro, 48 GB, macOS 26.6.2) | Chromium 159, app's worker (wasm, 1 thread) |
+| ------------------------------------------ | ------------------------------------------- |
+| Model files downloaded                     | 23.2 MB (weights 23.0 MB)                   |
+| Cold load, empty cache                     | ~3.0 s (wasm served locally)                |
+| Warm load, Cache API                       | ~0.29 s                                     |
+| Per query embedding, median / p95          | 3.5 ms / 4.9 ms                             |
+
+The cold load fetched the 26.9 MB wasm (6.6 MB gzipped) from the same machine,
+so a real first visit adds that download. In Node (onnxruntime-node, native,
+all cores) a query embeds in 0.6 ms; that figure is not the browser's and is
+not quoted as one.
