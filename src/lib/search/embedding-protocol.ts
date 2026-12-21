@@ -12,8 +12,31 @@ export const MODEL_ID = "Xenova/all-MiniLM-L6-v2";
  */
 export const MODEL_REVISION = "751bff37182d3f1213fa05d7196b954e230abad9";
 
+/**
+ * Pinned: the ~23 MB quantised weights the spike measured
+ * (onnx/model_quantized.onnx), not whatever the library's default dtype
+ * becomes in a later release.
+ */
+export const MODEL_DTYPE = "q8";
+
 /** The ONNX weights file transformers.js loads for dtype "q8" (the `_quantized` suffix). */
 export const MODEL_WEIGHTS_FILE = "onnx/model_quantized.onnx";
+
+/**
+ * How a text becomes one vector: the mean of its token vectors, scaled to
+ * unit length (so cosine similarity is a dot product). The worker and the
+ * eval (npm run eval:search) both pass exactly this.
+ */
+export const EMBED_OPTIONS = { pooling: "mean", normalize: true } as const;
+
+/**
+ * transformers.js's env.remotePathTemplate with the commit in it, so every Hub
+ * URL the library builds names that commit (see embedding.worker.ts for why
+ * the `revision` option alone isn't enough).
+ */
+export function pinnedRemotePathTemplate(revision: string): string {
+  return `{model}/resolve/${revision}/`;
+}
 
 export type WorkerRequest = { type: "init" } | { type: "embed"; requestId: number; texts: string[] };
 

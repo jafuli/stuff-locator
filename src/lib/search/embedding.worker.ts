@@ -1,5 +1,13 @@
 /// <reference lib="webworker" />
-import { MODEL_ID, MODEL_REVISION, type WorkerRequest, type WorkerResponse } from "./embedding-protocol";
+import {
+  EMBED_OPTIONS,
+  MODEL_DTYPE,
+  MODEL_ID,
+  MODEL_REVISION,
+  pinnedRemotePathTemplate,
+  type WorkerRequest,
+  type WorkerResponse,
+} from "./embedding-protocol";
 import { ortWasmPaths } from "./ort-paths";
 
 // Runs off the main thread so loading the model and embedding the corpus never
@@ -9,10 +17,7 @@ import { ortWasmPaths } from "./ort-paths";
 
 declare const self: DedicatedWorkerGlobalScope;
 
-type Extractor = (
-  texts: string[],
-  options: { pooling: "mean"; normalize: boolean },
-) => Promise<{ tolist(): number[][] }>;
+type Extractor = (texts: string[], options: typeof EMBED_OPTIONS) => Promise<{ tolist(): number[][] }>;
 
 let extractorPromise: Promise<Extractor> | undefined;
 
@@ -35,7 +40,7 @@ function loadExtractor(): Promise<Extractor> {
     // Those probes then find their answer in the Cache API, where the pinned
     // files are stored under exactly these URLs, instead of going to the
     // network: no unpinned request, and no network needed to start a cached model.
-    env.remotePathTemplate = `{model}/resolve/${MODEL_REVISION}/`;
+    env.remotePathTemplate = pinnedRemotePathTemplate(MODEL_REVISION);
 
     // The wasm runtime does come from this origin (public/ort/<version>/, see
     // scripts/copy-ort.mjs), not jsDelivr. The library set its own paths when
@@ -55,10 +60,8 @@ function loadExtractor(): Promise<Extractor> {
       // The same commit as the template above. Also used by the cache check
       // and the vector memo keys (embedding-protocol.ts).
       revision: MODEL_REVISION,
-      // Pinned: the ~23 MB quantised weights the spike measured
-      // (onnx/model_quantized.onnx), not whatever the library's default dtype
-      // becomes in a later release.
-      dtype: "q8",
+      // Pinned to the quantised weights the spike measured (MODEL_DTYPE).
+      dtype: MODEL_DTYPE,
     });
     return extractor;
   })();
@@ -87,7 +90,7 @@ self.addEventListener("message", (event: MessageEvent<WorkerRequest>) => {
   }
 
   loadExtractor()
-    .then((extractor) => extractor(request.texts, { pooling: "mean", normalize: true }))
+    .then((extractor) => extractor(request.texts, EMBED_OPTIONS))
     .then(
       (output) => {
         const vectors = output.tolist().map((row) => Float32Array.from(row));

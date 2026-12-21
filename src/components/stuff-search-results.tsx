@@ -6,20 +6,10 @@ import Link from "next/link";
 import { StuffList, type StuffListEntry } from "@/components/stuff-list";
 import { useStuffViews } from "@/components/stuff-views-shell";
 import { EmptyState } from "@/components/ui/empty-state";
-import { lexicalRank } from "@/lib/search/lexical";
-import { enrichedText, fuseRankings } from "@/lib/search/rank";
+import { findResults, searchDocumentOf, type FindItem } from "@/lib/search/find";
 import { emptyStateFor, meaningOnlyIds, showClosest } from "@/lib/search/result-states";
 import { useIdlePrefetch } from "@/lib/search/use-idle-prefetch";
 import { useSemanticSearch, type SearchDocument } from "@/lib/search/use-semantic-search";
-
-/**
- * How many results the fused list shows once the model is ready. A rank
- * cut-off, never a score one: the household is ~20-50 items, so the best
- * handful is what the person can recognise at a glance. It applies to the
- * fused list as a whole; lexical hits get no exemption. Without the model the
- * lexical list is shown whole, since every row in it has a visible reason.
- */
-export const SHORTLIST_SIZE = 5;
 
 export interface StuffSearchResultsProps {
   /** Every item's already-resolved entry (item + breadcrumb segments) — the page's full, unfiltered list. */
@@ -49,18 +39,19 @@ export interface StuffSearchResultsProps {
 export function StuffSearchResults({ entries, emptyStateAction }: StuffSearchResultsProps) {
   const { query, registerIntent } = useStuffViews();
 
-  const documents = useMemo<SearchDocument[]>(
+  // What Find knows about each item; the embedded strings and the letters
+  // both come from this (src/lib/search/find.ts, shared with npm run eval:search).
+  const findItems = useMemo<FindItem[]>(
     () =>
       entries.map(({ item, segments }) => ({
         id: item.id,
         name: item.name,
-        enriched: enrichedText(
-          item,
-          segments.map((segment) => segment.name),
-        ),
+        detail: item.detail,
+        places: segments.map((segment) => segment.name),
       })),
     [entries],
   );
+  const documents = useMemo<SearchDocument[]>(() => findItems.map(searchDocumentOf), [findItems]);
   const { semantic, status, onIntent } = useSemanticSearch(documents, query);
   // Warm the model only when there is something to search: an empty household
   // (onboarding, or one that finished onboarding and deleted everything) has
@@ -92,24 +83,13 @@ export function StuffSearchResults({ entries, emptyStateAction }: StuffSearchRes
   }, [hasQuery, onIntent]);
 
   const isSearching = query.trim() !== "";
-  const items = entries.map((entry) => entry.item);
-  // The letters match the item's place too ("of" finds things in Office),
-  // not only its name and detail; see lexical.ts.
-  const lexicalDocuments = entries.map(({ item, segments }) => ({
-    id: item.id,
-    name: item.name,
-    detail: item.detail,
-    places: segments.map((segment) => segment.name),
-  }));
-  const allIds = items.map((item) => item.id);
+  const allIds = entries.map((entry) => entry.item.id);
 
-  // Fused: reciprocal rank fusion of the lexical and semantic rankings, and
-  // just the lexical ranking (typo-tolerant) until the model answers.
-  const results = isSearching
-    ? fuseRankings(allIds, lexicalRank(lexicalDocuments, query), semantic?.order ?? null, {
-        limit: semantic === null ? undefined : SHORTLIST_SIZE,
-      })
-    : [];
+  // Fused: reciprocal rank fusion of the lexical and semantic rankings, cut
+  // to the shortlist, and just the lexical ranking (typo-tolerant) until the
+  // model answers. The letters match the item's places too ("of" finds things
+  // in Office), not only its name and detail; see lexical.ts.
+  const results = isSearching ? findResults(findItems, query, semantic?.order ?? null) : [];
   const visibleIds: readonly string[] = isSearching ? results.map((result) => result.id) : allIds;
 
   const byId = new Map(entries.map((entry) => [entry.item.id, entry]));

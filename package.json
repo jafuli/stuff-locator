@@ -27,7 +27,9 @@
     "supabase:stop": "supabase stop",
     "db:types": "supabase gen types typescript --local > src/lib/database.types.ts",
     "seed:demo-partner": "node --env-file-if-exists=.env.rls.local scripts/seed-demo-partner.mts",
-    "measure:db": "node --env-file-if-exists=.env.rls.local scripts/measure-db.mts"
+    "measure:db": "node --env-file-if-exists=.env.rls.local scripts/measure-db.mts",
+    "eval:search": "node --import ./scripts/resolve-ts.mjs scripts/eval-search.mts",
+    "eval:search:browser": "node scripts/copy-ort.mjs && node --import ./scripts/resolve-ts.mjs scripts/eval-search/browser.mts"
   },
   "dependencies": {
     "@huggingface/transformers": "^4.3.2",
