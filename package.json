@@ -29,7 +29,8 @@
     "seed:demo-partner": "node --env-file-if-exists=.env.rls.local scripts/seed-demo-partner.mts",
     "measure:db": "node --env-file-if-exists=.env.rls.local scripts/measure-db.mts",
     "eval:search": "node --import ./scripts/resolve-ts.mjs scripts/eval-search.mts",
-    "eval:search:browser": "node scripts/copy-ort.mjs && node --import ./scripts/resolve-ts.mjs scripts/eval-search/browser.mts"
+    "eval:search:browser": "node scripts/copy-ort.mjs && node --import ./scripts/resolve-ts.mjs scripts/eval-search/browser.mts",
+    "screenshots": "node --env-file-if-exists=.env.rls.local node_modules/.bin/playwright test -c playwright.screenshots.config.ts"
   },
   "dependencies": {
     "@huggingface/transformers": "^4.3.2",

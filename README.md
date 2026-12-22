@@ -10,15 +10,15 @@ It is deliberately **not** a whole-house inventory. The failure mode for this ca
 
 ## Screenshots
 
-| Find — everything, searchable, with full location paths | Stash — autocomplete over full paths |
+| Find — by what you call it, not only by its name | Stash — build the place one level at a time |
 |---|---|
-| ![Home screen listing four items, each with its full location breadcrumb](docs/screenshots/home.png) | ![Add-item form where typing "red" matches Garage › Closet › Toolbox › Red box](docs/screenshots/stash.png) |
+| ![Searching "travel documents" on the Stuff screen: Passports comes first, marked Closest and "matched on meaning", with its path Office › Cabinet › Top drawer](docs/screenshots/stuff-search.png) | ![Add an item form for a sewing kit: Bedroom and Wardrobe are chips in the location field, and the list below offers Top shelf inside Wardrobe](docs/screenshots/stash.png) |
 
-| Browse — by place | Catch up — who moved what |
+| Browse — a place and everything in it | Catch up — who moved what |
 |---|---|
-| ![Browse screen listing the household's rooms](docs/screenshots/browse.png) | ![Activity feed showing who added or moved each item and when](docs/screenshots/activity.png) |
+| ![The Office page: its places, Cabinet and Desk, then the items anywhere inside it, each with its full path](docs/screenshots/browse.png) | ![Activity feed with entries from both members, Guest and Maya, including Maya moving the spare car key from Office › Desk to Hallway › Key hook](docs/screenshots/activity.png) |
 
-The Stash shot is the one worth a second look: typing `red` reaches `Garage › Closet › Toolbox › Red box` in three characters. Autocomplete runs over **full paths** rather than as a cascading picker, which is what stops arbitrary nesting from becoming a usability tax — and what stops "garage", "Garage" and "the garage" becoming three different places.
+All four are the demo household. They're retaken with `npm run screenshots`.
 
 ## Core flows
 
@@ -100,6 +100,7 @@ npm run dev
 | `npm run test:watch` | Vitest in watch mode |
 | `npm run test:rls` | RLS household-isolation integration test — needs `npm run supabase:start`; auto-loads `SUPABASE_URL`/`SUPABASE_ANON_KEY`/`SUPABASE_SERVICE_ROLE_KEY` from a gitignored `.env.rls.local` if present (write one once, from `npx supabase status -o env`), otherwise export them yourself |
 | `npm run test:e2e` | Playwright end-to-end suite (builds, boots the app, drives it). Needs a real backend — run `npm run supabase:start` first — and the same `.env.rls.local` values, auto-loaded the same way |
+| `npm run screenshots` | Retake `docs/screenshots/` and the search clip in `docs/media/` from a fresh demo household: production build, local stack (`npm run supabase:start`), 390×844 at 3×. The clip needs `ffmpeg`; `npm run screenshots -- stills` skips it. Not part of the e2e suite |
 | `npm run supabase:start` / `:stop` | Local Supabase stack (Postgres + Auth + PostgREST) |
 | `npm run db:types` | Regenerate `src/lib/database.types.ts` from the local schema |
 | `npm run seed:demo-partner` | Create the demo partner (ADR 0017) through the Auth Admin API and record her in `demo_partner`. Idempotent. Reads `SUPABASE_URL`/`SUPABASE_SERVICE_ROLE_KEY` (from `.env.rls.local` locally, or the shell for production, see DEPLOYMENT.md); with neither set, uses the local stack. Runs automatically after `npm run supabase:start` |
