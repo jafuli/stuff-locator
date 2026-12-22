@@ -132,6 +132,11 @@ test("signing out empties the household-data caches, so offline shows nothing of
   const cacheNames = await page.evaluate(() => caches.keys());
   expect(cacheNames.some((name) => name.startsWith("serwist-precache"))).toBe(true);
 
+  // Leave the app before going offline. Switching Chromium offline sometimes
+  // fires "offline" then "online" at once in a live page, and SerwistProvider
+  // reloads on "online": that queued reload of /sign-in then replaces the
+  // offline page loaded below.
+  await page.goto("about:blank");
   await context.setOffline(true);
   for (const path of [STUFF_PATH, `/items/${itemId}`]) {
     await page.goto(path);
