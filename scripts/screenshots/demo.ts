@@ -5,8 +5,8 @@ import { expect, type Page } from "../../e2e/fixtures";
 import { openHouseholdMenu } from "../../e2e/utils";
 import { DEMO_ENDED_PATH, DEMO_PATH, ONBOARDING_PATH, STUFF_PATH } from "../../src/lib/routes";
 
-/** Shares no word with the Passports item's name; finds it by meaning. */
-export const QUERY = "travel documents";
+/** Shares no word with Passports' name, note or place path, so only meaning can find it. */
+export const QUERY = "ID for flying abroad";
 
 export async function startDemo(page: Page): Promise<void> {
   await page.goto(DEMO_PATH);

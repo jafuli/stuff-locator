@@ -12,7 +12,7 @@ It is deliberately **not** a whole-house inventory. The failure mode for this ca
 
 | Find — by what you call it, not only by its name | Stash — build the place one level at a time |
 |---|---|
-| ![Searching "travel documents" on the Stuff screen: Passports comes first, marked Closest and "matched on meaning", with its path Office › Cabinet › Top drawer](docs/screenshots/stuff-search.png) | ![Add an item form for a sewing kit: Bedroom and Wardrobe are chips in the location field, and the list below offers Top shelf inside Wardrobe](docs/screenshots/stash.png) |
+| ![Searching "ID for flying abroad" on the Stuff screen: Passports comes first, marked Closest and "matched on meaning", with its path Office › Cabinet › Top drawer](docs/screenshots/stuff-search.png) | ![Add an item form for a sewing kit: Bedroom and Wardrobe are chips in the location field, and the list below offers Top shelf inside Wardrobe](docs/screenshots/stash.png) |
 
 | Browse — a place and everything in it | Catch up — who moved what |
 |---|---|
@@ -34,14 +34,11 @@ Working against real data, with row-level security scoping every read and write 
 - **Auth** — sign up, sign in, sign out, password reset by email
 - **Households** — every new account is bootstrapped into one; items and locations belong to the *household*, not to a user
 - **Stash / Home / Browse / item detail / edit / delete** — real reads and writes
+- **Find** — search by meaning as well as by letters. A small embedding model (`all-MiniLM-L6-v2`, through `transformers.js`) runs in a web worker in the browser, and its ranking is fused with a typo-tolerant text match, which is also the fallback while the model is loading, skipped or unavailable ([ADR 0012](./docs/adr/0012-client-side-embedding-search.md))
 - **Activity** — an append-only event log of who added, moved, renamed, edited or deleted what ([ADR 0011](./docs/adr/0011-activity-events.md))
 - **Invite a partner** — generate a link, redeem it, land in the inviter's household
 - **Demo** — `/demo` gives each visitor their own throwaway, seeded household through an anonymous session, behind Cloudflare Turnstile; sign-out or the daily cron deletes it ([ADR 0017](./docs/adr/0017-anonymous-demo-sessions.md))
 - **PWA** — installable, with a service worker and an offline fallback
-
-One thing differs from the product design and is called out rather than glossed:
-
-- **Find is a case-insensitive substring filter today**, not the in-browser embedding search the design calls for. The `transformers.js` version is a future swap behind the same `(items, query) => items` signature, not a rewrite of the caller.
 
 ## Architecture worth knowing about
 
