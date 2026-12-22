@@ -12,7 +12,7 @@ It is deliberately **not** a whole-house inventory. The failure mode for this ca
 
 | Find — by what you call it, not only by its name | Stash — build the place one level at a time |
 |---|---|
-| ![Searching "ID for flying abroad" on the Stuff screen: Passports comes first, marked Closest and "matched on meaning", with its path Office › Cabinet › Top drawer](docs/screenshots/stuff-search.png) | ![Add an item form for a sewing kit: Bedroom and Wardrobe are chips in the location field, and the list below offers Top shelf inside Wardrobe](docs/screenshots/stash.png) |
+| ![Searching "documents for flying abroad" on the Stuff screen: Passports comes first, marked Closest and "matched on meaning", with its path Office › Cabinet › Top drawer](docs/screenshots/stuff-search.png) | ![Add an item form for a sewing kit: Bedroom and Wardrobe are chips in the location field, and the list below offers Top shelf inside Wardrobe](docs/screenshots/stash.png) |
 
 | Browse — a place and everything in it | Catch up — who moved what |
 |---|---|

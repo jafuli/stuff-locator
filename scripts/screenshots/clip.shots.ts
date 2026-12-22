@@ -10,7 +10,7 @@ const GIF = "docs/media/find-by-meaning.gif";
 const POSTER = "docs/media/find-by-meaning-poster.png";
 const SIZE = { width: 390, height: 844 };
 const LEAD_MS = 300;
-const KEY_MS = 120;
+const KEY_MS = 100;
 const HOLD_MS = 1000;
 
 test.use({ modelNetwork: "cached", connection: "4g", video: { mode: "on", size: SIZE } });
